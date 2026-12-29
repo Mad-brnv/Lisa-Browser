@@ -28,7 +28,10 @@ pub fn set_app_user_model_id() {
     // SAFETY: `wide` — корректная UTF-16-строка с завершающим NUL и живёт до возврата.
     let result = unsafe { SetCurrentProcessExplicitAppUserModelID(wide.as_ptr()) };
     if result < 0 {
-        eprintln!("не удалось задать AppUserModelID Lisa: HRESULT 0x{:08X}", result as u32);
+        eprintln!(
+            "не удалось задать AppUserModelID Lisa: HRESULT 0x{:08X}",
+            result as u32
+        );
     }
 }
 
@@ -235,7 +238,10 @@ pub fn open_default_apps() -> Result<()> {
 /// знает только Windows 11 (сборка 22000 и новее); Windows 10 — общий список.
 fn default_apps_uri(build: Option<u32>) -> String {
     if build.is_some_and(|b| b >= 22_000) {
-        format!("ms-settings:defaultapps?registeredAppUser={}", APP.replace(' ', "%20"))
+        format!(
+            "ms-settings:defaultapps?registeredAppUser={}",
+            APP.replace(' ', "%20")
+        )
     } else {
         "ms-settings:defaultapps".into()
     }

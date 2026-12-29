@@ -41,5 +41,14 @@ node_modules/
 Thumbs.db
 Desktop.ini
 
-# macOS metadata
+# macOS metadata (может появиться при работе с Git на macOS)
 .DS_Store
+
+# Windows-specific ignored files
+*.pdb
+*.lib
+*.exp
+*.ilk
+
+# Inno Setup output
+Output-setup.exe

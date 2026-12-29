@@ -205,14 +205,12 @@ mod tests {
     #[test]
     fn only_engines_of_our_profile() {
         let root = Path::new(ROOT);
-        let ours =
-            r#"x.exe --user-data-dir="C:\USERS\ANN\APPDATA\LOCAL\LISABROWSER\DATA\webview\EBWebView""#;
+        let ours = r#"x.exe --user-data-dir="C:\USERS\ANN\APPDATA\LOCAL\LISABROWSER\DATA\webview\EBWebView""#;
         assert!(inside(ours, root));
         // Другая программа на WebView2 и соседний профиль с похожим именем — не наши.
         let other = r#"x.exe --user-data-dir="C:\Users\Ann\AppData\Local\Teams\EBWebView""#;
         assert!(!inside(other, root));
-        let twin =
-            r#"x.exe --user-data-dir="C:\Users\Ann\AppData\Local\LisaBrowser\data2\webview\EBWebView""#;
+        let twin = r#"x.exe --user-data-dir="C:\Users\Ann\AppData\Local\LisaBrowser\data2\webview\EBWebView""#;
         assert!(!inside(twin, root));
         assert!(!inside("x.exe --no-sandbox", root));
         assert!(inside(ours, Path::new(&format!("{ROOT}\\"))));

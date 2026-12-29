@@ -126,9 +126,9 @@ fn release(addon: &Value, slug: &str) -> Result<Release> {
     match addon["type"].as_str().unwrap_or_default() {
         "extension" => {}
         "statictheme" => bail!("Это тема оформления Firefox — в Lisa ставятся только расширения"),
-        "dictionary" => bail!(
-            "Это словарь для проверки орфографии Firefox — в Lisa ставятся только расширения"
-        ),
+        "dictionary" => {
+            bail!("Это словарь для проверки орфографии Firefox — в Lisa ставятся только расширения")
+        }
         "language" => bail!("Это языковой пакет Firefox — в Lisa ставятся только расширения"),
         _ => bail!("Это не расширение — в Lisa ставятся только расширения"),
     }

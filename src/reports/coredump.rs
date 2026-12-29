@@ -76,7 +76,9 @@ fn ours(list: &str, uid: u32) -> Vec<u64> {
 /// WebKitGTK других программ обычно другой (`webkitgtk-6.0`) — их вылеты не берём.
 fn is_ours(exe: &str) -> bool {
     let name = exe.rsplit('/').next().unwrap_or(exe);
-    name.starts_with("lisa") || name.starts_with("axiom") || (exe.contains("webkit2gtk-4.1") && name.starts_with("WebKit"))
+    name.starts_with("lisa")
+        || name.starts_with("axiom")
+        || (exe.contains("webkit2gtk-4.1") && name.starts_with("WebKit"))
 }
 
 /// Из `coredumpctl info`: имя процесса, сигнал и стек первого потока (упавшего).

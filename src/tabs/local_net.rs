@@ -350,11 +350,7 @@ mod tests {
             ("http://localhost:3000/", "http://192.168.0.1/", false),
             ("http://127.0.0.1:18905/", "http://127.0.0.1:18906/", false),
             // Не сайт — не трогаем: интерфейс, файлы, пустая вкладка, кривой адрес.
-            (
-                "lisa://localhost/",
-                "http://192.168.0.1/favicon.ico",
-                false,
-            ),
+            ("lisa://localhost/", "http://192.168.0.1/favicon.ico", false),
             ("file:///home/u/a.html", "http://127.0.0.1/", false),
             ("about:blank", "http://127.0.0.1/", false),
             ("", "http://127.0.0.1/", false),

@@ -238,6 +238,7 @@ pub struct Manager {
 
 impl Manager {
     /// Читает списки и собирает движок в фоне.
+    /// Читает списки и собирает движок в фоне.
     pub fn start(paths: &Paths, prefs: &Prefs, events: EventLoopProxy<UserEvent>) -> Self {
         let dir = paths.root.join(FOLDER);
         let saved: Saved = crate::storage::read_json(&dir.join(STATE)).unwrap_or_default();
@@ -247,6 +248,20 @@ impl Manager {
             h.sites = prefs.sites.clone();
             h.total = saved.total;
             h.events = Some(events.clone());
+        });
+        let mut manager = Self {
+            dir,
+            events,
+            updates: prefs.updates,
+            saved,
+            dirty: false,
+            lists: Vec::new(),
+            building: false,
+            rebuild: false,
+            checking: false,
+            not_before: Instant::now() + FIRST_CHECK,
+            error: None,
+        };
         // Выключена — ни движка, ни списков в памяти: соберутся, когда включат.
         if prefs.enabled {
             manager.load();
@@ -261,15 +276,6 @@ impl Manager {
 
     /// Готовит блокировку: собирает движок или (Linux) читает готовые правила.
     fn load(&mut self) {
-        // Linux: правила для тех же списков уже скомпилированы — WebKit их только
-        // прочитает, а списки и движок не нужны вовсе.
-        #[cfg(target_os = "linux")]
-        if let Some(lists) = linux::compiled(&self.dir) {
-            self.lists = lists;
-            self.building = true;
-            linux::load(self.events.clone());
-            return;
-        }
         self.build();
     }
 

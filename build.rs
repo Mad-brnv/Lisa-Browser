@@ -17,7 +17,10 @@ fn main() {
             .set("FileDescription", "Lisa Browser")
             .set("ProductName", "Lisa")
             .set("CompanyName", "Lisa")
-            .set("LegalCopyright", "2026 Lisa Browser; based on Axiom by Axiom contributors");
+            .set(
+                "LegalCopyright",
+                "2026 Lisa Browser; based on Axiom by Axiom contributors",
+            );
         if let Some(n) = beta {
             let part = |name: &str| -> u64 {
                 std::env::var(name)

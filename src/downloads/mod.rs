@@ -1,17 +1,15 @@
 //! Загрузки файлов: список с прогрессом и действия «открыть», «показать в папке».
 //!
-//! Файлы сохраняются в системную папку «Загрузки». WebView2 и WebKitGTK
-//! присылают события загрузки в колбэках, те превращаются в [`DownloadEvent`]
+//! Файлы сохраняются в системную папку «Загрузки». WebView2
+//! присылает события загрузки в колбэках, те превращаются в [`DownloadEvent`]
 //! и попадают в главный цикл. Список последних загрузок хранится в профиле.
 //!
 //! Путь движку не доверяем: файл ложится только в «Загрузки» (см. [`place`]),
-//! а файл опасного типа на Linux до решения человека лежит под временным
+//! а файл опасного типа на Windows до решения человека лежит под временным
 //! именем `….unconfirmed`, которое не запустить двойным щелчком.
 
 pub mod drag;
 pub mod trash;
-#[cfg(target_os = "linux")]
-mod webkit;
 #[cfg(windows)]
 mod webview2;
 
@@ -26,8 +24,6 @@ use std::{
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 
-#[cfg(target_os = "linux")]
-pub use self::webkit::attach;
 #[cfg(windows)]
 pub use self::webview2::{cancel, install, keep, poll, set_paused};
 use crate::{
