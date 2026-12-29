@@ -1,6 +1,6 @@
 //! Отчёты об ошибках для разработчика.
 //!
-//! - Журнал: stderr процесса уходит в `axiom.log` в профиле (см. [`journal`]).
+//! - Журнал: stderr процесса уходит в `lisa.log` в профиле (см. [`journal`]).
 //! - Вылет: паника сразу записывает отчёт (сообщение, место, стек), а жёсткий вылет
 //!   (сбой в нативном коде, снятый процесс) виден при следующем запуске по оставшейся
 //!   метке `axiom.running` — тогда в отчёт идёт конец журнала прошлого запуска.
@@ -52,7 +52,7 @@ pub use self::watch::{Source, watch};
 use crate::events::UserEvent;
 use files::Attached;
 
-/// Метка «Axiom запущен»: остаётся на диске, только если процесс не закрылся сам.
+/// Метка «Lisa запущен»: остаётся на диске, только если процесс не закрылся сам.
 const MARKER: &str = "axiom.running";
 /// Папка с неотправленными отчётами.
 const DIR: &str = "reports";
@@ -71,7 +71,7 @@ const MAX_AGE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const MAX_RENDERER: u32 = 5;
 /// Одно и то же падение приходит каждому webview процесса: отчёт — раз в минуту.
 const SAME_FAILURE: Duration = Duration::from_secs(60);
-/// Сколько ждать с отчётом о падении процесса: не закрывается ли Axiom (см. [`closing`]).
+/// Сколько ждать с отчётом о падении процесса: не закрывается ли Lisa (см. [`closing`]).
 pub const CLOSE_GRACE: Duration = Duration::from_secs(2);
 /// Первая отправка — не сразу при старте; повтор после неудачи — раз в час.
 const WARMUP: Duration = Duration::from_secs(30);
@@ -158,8 +158,8 @@ fn read_marker(root: &Path) -> Option<Marker> {
         .map(|bytes| serde_json::from_slice::<Marker>(&bytes).unwrap_or_default())
 }
 
-/// Сколько запусков подряд Axiom закрылся аварийно в тяжёлом режиме отрисовки.
-/// Читается до GTK, ещё до проверки, не открыт ли Axiom: метку открытой копии примет
+/// Сколько запусков подряд Lisa закрылся аварийно в тяжёлом режиме отрисовки.
+/// Читается до GTK, ещё до проверки, не открыт ли Lisa: метку открытой копии примет
 /// за вылет, но такой запуск только передаёт адреса и закрывается.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn heavy_crashes(root: &Path) -> u32 {
@@ -168,7 +168,7 @@ pub fn heavy_crashes(root: &Path) -> u32 {
 
 struct State {
     root: PathBuf,
-    /// Строка о системе: версия Axiom, ОС, движок.
+    /// Строка о системе: версия Lisa, ОС, движок.
     about: String,
     private: scrub::Private,
     wake: mpsc::Sender<()>,
@@ -179,7 +179,7 @@ static STATE: OnceLock<State> = OnceLock::new();
 static AUTO: AtomicU8 = AtomicU8::new(0);
 static RENDERER_REPORTS: AtomicU32 = AtomicU32::new(0);
 static LAST_FAILURE: Mutex<Option<(Instant, String)>> = Mutex::new(None);
-/// Axiom закрывается (см. [`closing`]): падения процессов движка — уже не сбой.
+/// Lisa закрывается (см. [`closing`]): падения процессов движка — уже не сбой.
 static CLOSING: AtomicBool = AtomicBool::new(false);
 /// Отчёты отправляет один поток за раз (см. [`send_pending`]).
 static SENDING: Mutex<()> = Mutex::new(());
@@ -200,7 +200,7 @@ pub fn crashed_before() -> bool {
 
 pub fn start(root: &Path, heavy: bool) {
     // Метка осталась — прошлый запуск не закрылся сам. Журнал читаем до того,
-    // как его продолжит (или отложит в `axiom.log.1`) этот запуск.
+    // как его продолжит (или отложит в `lisa.log.1`) этот запуск.
     let previous = read_marker(root);
     CRASHED_BEFORE.store(previous.is_some(), Ordering::Relaxed);
     let previous_log = previous
@@ -212,12 +212,12 @@ pub fn start(root: &Path, heavy: bool) {
     journal::open(root);
 
     let system = system();
-    // В журнал и, если Axiom запущен из терминала, на экран.
+    // В журнал и, если Lisa запущен из терминала, на экран.
     eprintln!("система: {system}");
     let (wake, rx) = mpsc::channel();
     let state = State {
         root: root.to_path_buf(),
-        about: format!("Axiom {} · {system}", crate::update::current_string()),
+        about: format!("Lisa {} · {system}", crate::update::current_string()),
         private: scrub::Private::current(),
         wake,
     };
@@ -231,18 +231,18 @@ pub fn start(root: &Path, heavy: bool) {
             0 => String::new(),
             at => format!(" (был запущен {})", journal::utc(at)),
         };
-        eprintln!("прошлый запуск Axiom завершился аварийно{started}");
+        eprintln!("прошлый запуск Lisa завершился аварийно{started}");
         let version = if marker.version.is_empty() {
             crate::update::current_string().to_string()
         } else {
             marker.version
         };
         let text = format!(
-            "Axiom закрылся аварийно: вылет в нативном коде, зависание и снятие процесса \
+            "Lisa закрылся аварийно: вылет в нативном коде, зависание и снятие процесса \
              или выключение компьютера без завершения программ{started}. \
              Ниже — конец журнала того запуска."
         );
-        // Linux: чей это вылет — Axiom или процесса WebKit — и его стек, если вылет
+        // Linux: чей это вылет — Lisa или процесса WebKit — и его стек, если вылет
         // принял systemd-coredump. `coredumpctl` бывает небыстрым — не на пути к окну.
         #[cfg(target_os = "linux")]
         {
@@ -280,9 +280,9 @@ pub fn tick() {
     }
 }
 
-/// Axiom начал закрываться: процессы движка, что умрут с этого мига, — в журнал, но не
+/// Lisa начал закрываться: процессы движка, что умрут с этого мига, — в журнал, но не
 /// в отчёт. При выходе из сеанса и выключении система шлёт SIGTERM всем процессам
-/// сразу, и процесс страницы интерфейса умирал раньше самого Axiom — это приходило
+/// сразу, и процесс страницы интерфейса умирал раньше самого Lisa — это приходило
 /// как «упал процесс страницы» (отчёт №69).
 pub fn closing() {
     CLOSING.store(true, Ordering::Relaxed);
@@ -311,11 +311,11 @@ fn engine_lost() {
     }
 }
 
-/// Закрыть Axiom попросила система (Linux: SIGTERM, SIGHUP, SIGINT). Закрытие —
+/// Закрыть Lisa попросила система (Linux: SIGTERM, SIGHUP, SIGINT). Закрытие —
 /// намеренное, поэтому метка снимается сразу: при выходе из сеанса и выключении
 /// система (или пропавший композитор Wayland) нередко обрывает процесс раньше, чем
 /// он закроется сам, и следующий запуск слал «закрылся аварийно» (отчёт №66).
-/// Зависший Axiom сигнал так не закроет: обработчик идёт в главном цикле, и метка
+/// Зависший Lisa сигнал так не закроет: обработчик идёт в главном цикле, и метка
 /// останется — зависание по-прежнему видно.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 pub fn closing_on_request() {
@@ -336,7 +336,7 @@ pub fn finish() {
     terminal::flush();
 }
 
-/// Axiom не смог запуститься: отчёт сразу и попытка отправить его, не дожидаясь
+/// Lisa не смог запуститься: отчёт сразу и попытка отправить его, не дожидаясь
 /// следующего запуска (тот может упасть так же, а окна человек не увидит).
 pub fn fatal(text: &str, auto: bool) {
     let Some(state) = STATE.get() else { return };
@@ -478,10 +478,10 @@ pub fn send_user(
 }
 
 /// Упал процесс движка (см. [`watch`]): в журнал всегда, в отчёт — если `report`,
-/// такое не приходило только что и Axiom не закрывается.
+/// такое не приходило только что и Lisa не закрывается.
 fn process_failed(source: &str, what: &str, report: bool) {
     if CLOSING.load(Ordering::Relaxed) {
-        eprintln!("{what} — {source} (Axiom уже закрывался, не сбой)");
+        eprintln!("{what} — {source} (Lisa уже закрывался, не сбой)");
         return;
     }
     eprintln!("{what} — {source}");
@@ -493,14 +493,14 @@ fn process_failed(source: &str, what: &str, report: bool) {
     }
     let text = format!("{what}\nГде: {source}");
     // Отчёт — чуть погодя: при выходе из сеанса процесс страницы умирает от того же
-    // SIGTERM, что и Axiom, и весть о его смерти может прийти раньше самого сигнала.
+    // SIGTERM, что и Lisa, и весть о его смерти может прийти раньше самого сигнала.
     let later = text.clone();
     let spawned = thread::Builder::new()
         .name("process-failed".into())
         .spawn(move || {
             thread::sleep(CLOSE_GRACE);
             if CLOSING.load(Ordering::Relaxed) {
-                eprintln!("отчёт о падении процесса не записан: Axiom закрывается");
+                eprintln!("отчёт о падении процесса не записан: Lisa закрывается");
                 return;
             }
             record_process_failure(&later);
@@ -512,7 +512,7 @@ fn process_failed(source: &str, what: &str, report: bool) {
 
 fn record_process_failure(text: &str) {
     let Some(state) = STATE.get() else { return };
-    // Хватит конца журнала: что Axiom делал перед падением.
+    // Хватит конца журнала: что Lisa делал перед падением.
     let log = journal::tail(&state.root, READ_LOG / 4);
     record(Kind::Renderer, crate::update::current_string(), text, &log);
 }
@@ -792,7 +792,7 @@ fn send_pending() {
             }
         }
         let mut report = report;
-        // Отчёт мог записать прежний Axiom: очищаем ещё раз по нынешним правилам.
+        // Отчёт мог записать прежний Lisa: очищаем ещё раз по нынешним правилам.
         report.clean(&state.private);
         match post_report(&url, &report, Some(&files::dir_of(&path))) {
             Posted::Ok | Posted::Rejected => remove(&path),

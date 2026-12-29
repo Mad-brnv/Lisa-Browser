@@ -310,7 +310,7 @@ impl PasswordStore {
         )
     }
 
-    /// Импорт паролей прямо из профиля браузера или прежних версий Axiom
+    /// Импорт паролей прямо из профиля браузера или прежних версий Lisa
     /// ([`super::browsers`]).
     pub fn import_browser(
         &mut self,

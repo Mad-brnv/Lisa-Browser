@@ -113,11 +113,7 @@ const ICONS = {
 /// Логотип: плоская тёмная плитка, белая «Λ» без перекладины и акцентная точка.
 function logoSvg(size, _id = 'l', animated = false) {
   const cls = animated ? ' class="logo-anim"' : '';
-  return `<svg${cls} width="${size}" height="${size}" viewBox="0 0 256 256" aria-hidden="true">
-    <rect class="lg-bg" width="256" height="256" rx="58" fill="#0f0f13"/>
-    <path class="lg-mk" pathLength="1" d="M78.1 183 L128 73 L177.9 183" fill="none" stroke="#f4f5fa" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle class="lg-dot" cx="128" cy="154.9" r="12" fill="#8b9cff"/>
-  </svg>`;
+  return `<img${cls} src="lisa-icon.png" width="${size}" height="${size}" alt="" aria-hidden="true">`;
 }
 
 function icon(name) {

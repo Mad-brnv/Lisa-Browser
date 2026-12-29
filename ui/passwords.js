@@ -29,7 +29,7 @@ function createPasswords(ax) {
   let fill = null;
   // Итог последнего импорта или экспорта.
   let csvResult = '';
-  // Откуда можно перенести пароли (браузеры и прежний Axiom) и чья подсказка открыта.
+  // Откуда можно перенести пароли (браузеры и прежний Lisa) и чья подсказка открыта.
   let sources = null;
   let sourcesAsked = false;
   let howto = '';
@@ -111,7 +111,7 @@ function createPasswords(ax) {
         <div class="pw-engine" id="pwEngine" hidden></div>
         <div class="card" id="pwLegacy" hidden>
           <div class="srow col" data-kw="забыл сброс мастер пароль старые записи восстановить">
-            <span class="sl"><b>Пароли из предыдущей версии Axiom</b><small>Новый менеджер уже работает. Если помните прежний мастер-пароль, введите его один раз для переноса. Забыли его? Оставьте поле пустым. Старые файлы останутся отдельно, их можно перенести позже.</small></span>
+            <span class="sl"><b>Пароли из предыдущей версии Lisa</b><small>Новый менеджер уже работает. Если помните прежний мастер-пароль, введите его один раз для переноса. Забыли его? Оставьте поле пустым. Старые файлы останутся отдельно, их можно перенести позже.</small></span>
             <span class="inline"><input id="pwOld" type="password" maxlength="1024" autocomplete="off" aria-label="Прежний мастер-пароль" placeholder="Прежний мастер-пароль"><button class="btn" data-pw="legacy">Перенести</button></span>
           </div>
         </div>
@@ -166,7 +166,7 @@ function createPasswords(ax) {
     const shown = listAll ? found : found.slice(0, LIST_LIMIT);
     const more = found.length - shown.length;
     box.innerHTML = !entries.length
-      ? '<div class="srow pw-empty"><span class="sl"><b>Паролей пока нет</b><small>Добавьте запись здесь или войдите на сайт — Axiom предложит сохранить пароль.</small></span></div>'
+      ? '<div class="srow pw-empty"><span class="sl"><b>Паролей пока нет</b><small>Добавьте запись здесь или войдите на сайт — Lisa предложит сохранить пароль.</small></span></div>'
       : !shown.length ? '<div class="srow pw-empty"><span class="sl"><small>В этом контейнере ничего не найдено.</small></span></div>'
       : shown.map(e => `<div class="srow pw-row">
           <span class="pw-site">${icon('key')}<span class="sl"><b>${esc(host(e.origin))}</b><small>${esc(e.username || 'Без логина')} · ${esc(containerName(e.container))}</small></span></span>
@@ -225,17 +225,17 @@ function createPasswords(ax) {
         <span class="pw-actions"><button class="btn primary" data-pw="csv-pick" ${busy ? 'disabled' : ''}>Выбрать файл…</button><button class="btn ghost" data-pw="howto-close">Закрыть</button></span>`;
     }
 
-    // Прежний Axiom сам запоминал пароли на сайтах: перенести их — одна кнопка, а
+    // Прежний Lisa сам запоминал пароли на сайтах: перенести их — одна кнопка, а
     // когда все они уже в хранилище — убрать их копии у движка.
     const engine = $('#pwEngine', sheet);
     const old = (sources || []).find(item => item.id === 'axiom');
     const copies = !!old?.direct && !old.fresh && !engineKept;
     engine.hidden = !old?.fresh && !copies;
     if (copies) {
-      engine.innerHTML = `<span class="sl"><b>Пароли перенесены</b><small>Их копии остались и у самого движка. Хранилищу Axiom эти копии больше не нужны.</small></span>
+      engine.innerHTML = `<span class="sl"><b>Пароли перенесены</b><small>Их копии остались и у самого движка. Хранилищу Lisa эти копии больше не нужны.</small></span>
         <span class="sc"><button class="btn" data-pw="engine-clear">Убрать копии из движка</button><button class="ib sm" data-pw="engine-keep" title="Оставить">${icon('x')}</button></span>`;
     } else if (old?.fresh) {
-      engine.innerHTML = `<span class="sl"><b>Axiom раньше сам запоминал пароли: ${count(old.fresh, 'пароль', 'пароля', 'паролей')}</b><small>Их не было видно в настройках. Перенесите их в хранилище — здесь их можно смотреть и менять.</small></span>
+      engine.innerHTML = `<span class="sl"><b>Lisa раньше сам запоминал пароли: ${count(old.fresh, 'пароль', 'пароля', 'паролей')}</b><small>Их не было видно в настройках. Перенесите их в хранилище — здесь их можно смотреть и менять.</small></span>
         <span class="sc"><button class="btn primary" data-pw-src="axiom" ${busy ? 'disabled' : ''}>Перенести</button></span>`;
     }
   }
@@ -330,7 +330,7 @@ function createPasswords(ax) {
     if (damaged) {
       const lines = [];
       if (status.damaged) lines.push(`Отложено повреждённых записей и контейнеров: ${status.damaged}. Они не удалены — лежат в папке passwords-os профиля с расширением .bad, остальные пароли на месте.`);
-      if (status.unreadable) lines.push(`Не удалось прочитать записей: ${status.unreadable} — файл занят другой программой или сохранён более новой версией Axiom. Они остались на месте и появятся, когда прочитаются.`);
+      if (status.unreadable) lines.push(`Не удалось прочитать записей: ${status.unreadable} — файл занят другой программой или сохранён более новой версией Lisa. Они остались на месте и появятся, когда прочитаются.`);
       damaged.hidden = !lines.length;
       damaged.textContent = lines.join(' ');
     }

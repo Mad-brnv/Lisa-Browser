@@ -6,7 +6,7 @@
 // плашки («Что нового», «Обновить», «Вам ответили»…), потом значки расширений, потом
 // остальные кнопки — справа налево, то есть в порядке «Раскладка → Кнопки справа».
 // Значков расширений на панели не больше, чем влезает в EXT_MAX (и в четверть окна),
-// остальные — тоже в «»». Вкладки сбоку: кнопкам — вся ширина боковой панели.
+// остальные — тоже в «»». При боковых вкладках эта панель расположена вверху окна.
 //
 // Свёрнутая кнопка (.fold) остаётся в панели — невидимой, на месте «»»: окошки, которые
 // открываются у своей кнопки (загрузки, WARP, обновление, расширение), встают у «»», а
@@ -190,18 +190,16 @@ function createBarFit(ax) {
   }
 
   const isOpen = () => menu.classList.contains('on');
-  // Под «»» (над ним, если панель внизу окна или места внизу нет), по его правому краю;
-  // вкладки сбоку — по левому.
+  // Меню открывается у правого края кнопки «»».
   function place() {
     const r = more.getBoundingClientRect();
     const w = menu.offsetWidth;
     const h = menu.offsetHeight;
-    const side = ax.layout() === 'side';
     const up = ax.barDown() || r.bottom + 4 + h > innerHeight - 8;
-    const x = side ? r.left : r.right - w;
+    const x = r.right - w;
     const left = Math.max(8, Math.min(x, innerWidth - 8 - w));
     menu.classList.toggle('up', up);
-    menu.style.transformOrigin = `${up ? 'bottom' : 'top'} ${side ? 'left' : 'right'}`;
+    menu.style.transformOrigin = `${up ? 'bottom' : 'top'} right`;
     Object.assign(menu.style, { left: `${Math.round(left)}px`, top: `${Math.round(Math.max(8, up ? r.top - 4 - h : r.bottom + 4))}px` });
   }
 

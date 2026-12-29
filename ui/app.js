@@ -1,5 +1,5 @@
 'use strict';
-// Интерфейс Axiom. Состояние вкладок приходит из Rust (axiom.recv),
+// Интерфейс Lisa. Состояние вкладок приходит из Rust (axiom.recv),
 // команды уходят через window.ipc. Здесь только отрисовка и ввод.
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -10,20 +10,20 @@
   // свой (incognitoLook), значков сайтов, AI Mode и расширений в нём нет.
   const INCOGNITO = new URLSearchParams(location.search).has('incognito');
   root.toggleAttribute('data-incognito', INCOGNITO);
-  const NEWTAB = 'axiom://newtab';
+  const NEWTAB = 'lisa://newtab';
   // Вкладка настроек: своего webview нет, пока она активна, интерфейс показывает лист настроек.
-  const SETTINGS = 'axiom://settings';
+  const SETTINGS = 'lisa://settings';
   const isSettings = (t) => !!t && t.url === SETTINGS;
   // Вкладка истории: тоже без webview, страницу рисует ui/history.js.
-  const HISTORY = 'axiom://history';
+  const HISTORY = 'lisa://history';
   const isHistory = (t) => !!t && t.url === HISTORY;
   // Диспетчер задач (Shift+Esc): тоже без webview, страницу рисует ui/tasks.js.
-  const TASKS = 'axiom://tasks';
+  const TASKS = 'lisa://tasks';
   const isTasks = (t) => !!t && t.url === TASKS;
   // Все загрузки: тоже без webview, страницу рисует ui/dlpage.js.
-  const DOWNLOADS = 'axiom://downloads';
+  const DOWNLOADS = 'lisa://downloads';
   const isDownloads = (t) => !!t && t.url === DOWNLOADS;
-  // Во вкладке открыта страница сайта, а не служебный экран Axiom.
+  // Во вкладке открыта страница сайта, а не служебный экран Lisa.
   const isPage = (t) => !!t && t.url !== NEWTAB && t.url !== SETTINGS && t.url !== HISTORY && t.url !== TASKS && t.url !== DOWNLOADS;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const darkScheme = matchMedia('(prefers-color-scheme: dark)');
@@ -66,7 +66,7 @@
   }
   const DEFAULTS = {
     preset: 'graphite', mode: 'dark', hue: 265, tint: 0.012, oled: false, accent: '#8b9cff',
-    layout: 'one', barPos: 'top', radius: 10, gap: 6, font: 'system', customFont: '', fontSize: 12.5, speed: 1,
+    layout: 'one', barPos: 'top', radius: 10, gap: 6, sideWidth: 228, font: 'system', customFont: '', fontSize: 12.5, speed: 1,
     showNav: true, showAiBtn: true, showNetBtn: true, bookmarksBar: true, fullUrl: false, customCss: '', aiWidth: 400, island: true, islandVideo: true, islandPip: true, islandCollapsed: false, islandSide: 'panel', islandCenter: false,
     // Фон окна: как в теме, свой цвет, градиент или своя картинка (bgImage — метка
     // версии файла wallpaper.jpg в профиле, 0 — картинки нет).
@@ -382,15 +382,17 @@
       $('#parts').append(grow);
       $('#row2').after($('#bmbar'));
     } else if (l === 'side') {
-      $('#sideTop').append(pin, nav, grow, wc);
-      // Сбоку адресная строка по умолчанию над вкладками; свой порядок — как на панели.
-      const own = order.join() !== BAR_PARTS.join();
+      // При боковых вкладках адресная строка и кнопки остаются в верхней панели.
+      // Сами вкладки, закрепление панели и пространства — в боковой колонке.
+      $('#row1').append(...parts('nav', 'omni', 'acts'), wc);
+      $('#parts').append(grow);
+      $('#sideTop').append(pin);
       const before = tabs.parentNode === $('#side') ? tabs.previousElementSibling : null;
       const slot = before === head ? head.previousElementSibling : before;
-      $('#side').append(...(own ? parts('omni', 'tabs', 'acts') : [omni, tabs, actsEl]));
-      // Место островка (ui/island.js) — прямо над вкладками, где бы они теперь ни стояли.
+      $('#side').append(tabs);
+      // Место островка (ui/island.js) остаётся прямо над вкладками.
       if (slot && slot !== omni && slot !== actsEl && slot.id !== 'sideTop') $('#side').insertBefore(slot, tabs);
-      // Название открытого пространства — над его вкладками, переключатель — внизу панели.
+      // Название открытого пространства — над вкладками, переключатель — внизу панели.
       tabs.before(head);
       $('#side').append(spaces);
       // Вкладки сбоку: панель закладок — над страницей, а не над всем окном.
@@ -459,7 +461,7 @@
       const win = toHex(getComputedStyle(probe).color);
       probe.style.color = 'var(--pg)';
       const page = toHex(getComputedStyle(probe).color);
-      // Сайты получают тему Axiom (prefers-color-scheme); «Авто» — как в системе.
+      // Сайты получают тему Lisa (prefers-color-scheme); «Авто» — как в системе.
       const scheme = A.mode === 'system' ? 'auto' : root.dataset.mode;
       const key = win + page + scheme;
       if (key !== lastColors) { lastColors = key; send({ cmd: 'theme_colors', window: win, page, scheme }); }
@@ -594,8 +596,11 @@
     const win = SYS.platform === 'windows';
     const video = win || SYS.platform === 'linux';
     // Откреплённая боковая панель большую часть времени свёрнута: островок — над страницей.
+    const sideTabs = A.layout === 'side';
     const side = freeSide() ? 'top' : A.islandSide;
-    isl.configure({ enabled: A.island !== false, video: video && A.islandVideo !== false, pip: win && A.islandPip !== false, collapsed: !!A.islandCollapsed, side, down: barDown(), overPage: SYS.platform !== 'linux' });
+    // При вертикальных вкладках не превращаем видео в маленькое окно над списком вкладок:
+    // для PiP используется кнопка поверх самого видео, которую добавляет tabs::media.
+    isl.configure({ enabled: A.island !== false, video: video && A.islandVideo !== false && !sideTabs, pip: win && A.islandPip !== false && !sideTabs, collapsed: !!A.islandCollapsed, side, down: barDown(), overPage: SYS.platform !== 'linux' });
   }
   function applyAppearance() {
     const mode =A.mode === 'system' ? (darkScheme.matches ? 'dark' : 'light') : (A.mode === 'light' ? 'light' : 'dark');
@@ -612,6 +617,7 @@
     st.setProperty('--fs', clamp(A.fontSize, 10, 18, 12.5) + 'px');
     st.setProperty('--k', speed());
     st.setProperty('--ai-w', clamp(A.aiWidth, 280, 2000, 400) + 'px');
+    st.setProperty('--side-w', clamp(A.sideWidth, 40, 460, 228) + 'px');
     const custom = String(A.customFont || '').replace(/["\\;{}<>]/g, '').trim();
     st.setProperty('--font', A.font === 'custom' && custom ? `"${custom}",${FONTS.system}` : (FONTS[A.font] || FONTS.system));
     applyLook(st);
@@ -682,7 +688,7 @@
   }
   // Пока идёт переход, Chromium отдаёт мышь не кнопкам, а корню документа — и
   // pointer-events:none на слое перехода тут не помогает. Тему, выбранную, пока круг от
-  // прошлой ещё разливается (0,65 с), Axiom просто не замечал, и оставалась прежняя (#130).
+  // прошлой ещё разливается (0,65 с), Lisa просто не замечал, и оставалась прежняя (#130).
   // Нажатие в это время обрывает круг — прошлый выбор сразу виден целиком. Щелчок от
   // такого нажатия Chromium всё равно отдаёт корню: передаём его тому, что под курсором,
   // и новая тема разливается своим кругом.
@@ -1098,7 +1104,7 @@
   }
 
   // Вкладку утащили из полосы дальше этого (px поперёк полосы) или за окно — она
-  // уходит в новое окно или в полосу другого окна Axiom (решает Rust по точке экрана).
+  // уходит в новое окно или в полосу другого окна Lisa (решает Rust по точке экрана).
   const TEAR = 40;
   function tornOut(ev, vertical) {
     if (ev.clientX < 0 || ev.clientY < 0 || ev.clientX >= innerWidth || ev.clientY >= innerHeight) return true;
@@ -2158,11 +2164,60 @@
     bar.addEventListener('pointercancel', up);
   });
 
+  // ---------- ширина боковой панели ----------
+  // Ресайзер стоит между списком вкладок и страницей. Во время перетаскивания меняем
+  // только CSS-переменную, а настройку сохраняем один раз при отпускании мыши.
+  const sideResizer = $('#sideResizer');
+  let sideResize = null;
+  function setSideWidth(x) {
+    const main = $('#main');
+    const rect = main.getBoundingClientRect();
+    const css = getComputedStyle(main);
+    const left = rect.left + (parseFloat(css.paddingLeft) || 0);
+    const rightPad = parseFloat(css.paddingRight) || 0;
+    const max = Math.max(40, Math.min(460, main.clientWidth - rightPad - 320));
+    const width = clamp(x - left - (sideResize?.offset || 0), 40, max, 228);
+    root.style.setProperty('--side-w', `${width.toFixed(0)}px`);
+    sideResizer.setAttribute('aria-valuenow', String(Math.round(width)));
+    if (sideResize) sideResize.width = Math.round(width);
+  }
+  sideResizer.addEventListener('pointerdown', (e) => {
+    if (A.layout !== 'side' || A.sideFree || e.button !== 0) return;
+    e.preventDefault();
+    const currentWidth = clamp(A.sideWidth, 40, 460, 228);
+    const main = $('#main');
+    const rect = main.getBoundingClientRect();
+    const css = getComputedStyle(main);
+    const left = rect.left + (parseFloat(css.paddingLeft) || 0);
+    sideResize = { pointerId: e.pointerId, width: currentWidth, offset: e.clientX - left - currentWidth };
+    sideResizer.classList.add('drag');
+    sideResizer.setPointerCapture(e.pointerId);
+    setSideWidth(e.clientX);
+  });
+  sideResizer.addEventListener('pointermove', (e) => {
+    if (!sideResize || e.pointerId !== sideResize.pointerId) return;
+    setSideWidth(e.clientX);
+  });
+  function finishSideResize(e) {
+    if (!sideResize || (e && e.pointerId !== sideResize.pointerId)) return;
+    const width = sideResize.width;
+    sideResize = null;
+    sideResizer.classList.remove('drag');
+    A.sideWidth = width;
+    saveSettings(true);
+  }
+  sideResizer.addEventListener('pointerup', finishSideResize);
+  sideResizer.addEventListener('pointercancel', finishSideResize);
+  sideResizer.addEventListener('lostpointercapture', finishSideResize);
+
   // ---------- окно ----------
   document.addEventListener('mousedown', (e) => {
     if (e.button !== 0) return;
     const edge = e.target.closest('[data-edge]');
     if (edge) { send({ cmd: 'resize_window', dir: edge.dataset.edge }); return; }
+    // При боковых вкладках перетаскивать окно можно только за верхнюю панель,
+    // а не за свободное место, вкладки или рабочие пространства в сайдбаре.
+    if (A.layout === 'side' && !e.target.closest('#row1')) return;
     if (!e.target.closest('[data-drag]') || e.target.closest('button,input,textarea,select,.tab,.omni,[data-nodrag]')) return;
     send(e.detail === 2 ? { cmd: 'window', action: 'maximize' } : { cmd: 'window', action: 'drag' });
   });
@@ -2437,7 +2492,7 @@
     button.hidden = SYS.platform !== 'windows' || !storeInstall(activeTab()?.url);
     button.disabled = extensionInstallBusy;
     button.classList.toggle('busy', extensionInstallBusy);
-    $('#chromeExtensionLabel').textContent = extensionInstallBusy ? 'Загрузка…' : 'Установить в Axiom';
+    $('#chromeExtensionLabel').textContent = extensionInstallBusy ? 'Загрузка…' : 'Установить в Lisa';
   }
   $('#chromeExtensionInstall').addEventListener('click', () => {
     const install = storeInstall(activeTab()?.url);
@@ -2449,7 +2504,7 @@
     $('#extensionPromptName').textContent = info.name;
     // Расширение для Firefox на API, которых в движке Chromium нет.
     const unsupported = info.unsupported || [];
-    $('#extensionPromptUnsupported').textContent = unsupported.length ? `Не заработает в Axiom: ${unsupported.join(', ')}.` : '';
+    $('#extensionPromptUnsupported').textContent = unsupported.length ? `Не заработает в Lisa: ${unsupported.join(', ')}.` : '';
     $('#extensionPromptUnsupported').hidden = !unsupported.length;
     const hosts = info.hosts || [];
     const permissions = info.permissions || [];

@@ -128,16 +128,16 @@ const MAX_CLOSED: usize = 25;
 
 /// Внутренний адрес вкладки настроек. Своего webview у неё нет: настройкам нужен
 /// IPC, а у вкладок его нет. Пока она активна, настройки показывает интерфейс.
-pub const SETTINGS: &str = "axiom://settings";
+pub const SETTINGS: &str = "lisa://settings";
 pub const SETTINGS_TITLE: &str = "Настройки";
 /// Внутренний адрес вкладки истории: так же без webview, страницу рисует интерфейс.
-pub const HISTORY: &str = "axiom://history";
+pub const HISTORY: &str = "lisa://history";
 pub const HISTORY_TITLE: &str = "История";
 /// Диспетчер задач (Shift+Esc): так же без webview, страницу рисует интерфейс.
-pub const TASKS: &str = "axiom://tasks";
+pub const TASKS: &str = "lisa://tasks";
 pub const TASKS_TITLE: &str = "Диспетчер задач";
 /// Все загрузки: так же без webview, страницу рисует интерфейс.
-pub const DOWNLOADS: &str = "axiom://downloads";
+pub const DOWNLOADS: &str = "lisa://downloads";
 pub const DOWNLOADS_TITLE: &str = "Загрузки";
 
 pub struct Tab {

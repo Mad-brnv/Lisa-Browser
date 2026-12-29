@@ -1,4 +1,4 @@
-//! «Что нового»: изменения между двумя версиями — в окошке Axiom, а не на GitHub.
+//! «Что нового»: изменения между двумя версиями — в окошке Lisa, а не на GitHub.
 //!
 //! Выпуски описаны в `CHANGELOG.md` (раздел `## X.Y.Z — дата` на версию), его
 //! берём из main: там разделы всех вышедших версий. У бета-версий раздела нет —
@@ -206,8 +206,8 @@ fn internal(subject: &str) -> bool {
     if SKIP.contains(&first) {
         return true;
     }
-    // Коммит с номером версии: «Axiom 0.6.1», «Axiom 0.6.0 бета: …».
-    if let Some(rest) = subject.strip_prefix("Axiom ")
+    // Коммит с номером версии: «Lisa 0.6.1», «Lisa 0.6.0 бета: …».
+    if let Some(rest) = subject.strip_prefix("Lisa ")
         && rest
             .split_whitespace()
             .next()
@@ -245,7 +245,7 @@ fn capital(text: &str) -> String {
 mod tests {
     use super::*;
 
-    const CHANGELOG: &str = "# Что нового в Axiom\r\n\r\nВступление.\r\n\r\n\
+    const CHANGELOG: &str = "# Что нового в Lisa\r\n\r\nВступление.\r\n\r\n\
 ## 0.6.1 — 26 ноября 2026\r\n\r\nИсправления.\r\n\r\n- **Сайты без сна.** Текст.\r\n  - вложенный\r\n\r\n\
 ## 0.6.0 — 26 ноября 2026\r\n\r\n- **Островок.** Чёлка.\r\n\r\n\
 ## 0.5.5 — 25 ноября 2026\r\n\r\n- Внутренние изменения.\r\n";
@@ -257,7 +257,7 @@ mod tests {
 139\tПодмена Referer на Linux: заголовок меняет расширение\n\
 138\tТест: вылет по abort оставляет строку\n\
 137\tLinux, NVIDIA: видео декодирует процессор\n\
-136\tAxiom 0.6.1\n";
+136\tLisa 0.6.1\n";
 
     fn v(s: &str) -> Version {
         Version::parse(s).unwrap_or_else(|| panic!("не версия: {s}"))
@@ -383,14 +383,14 @@ mod tests {
             "Тест: вылет",
             "Релизы: в описании",
             "Статистика: «Сейчас»",
-            "Axiom 0.6.1",
-            "Axiom 0.6.0 бета: островок",
+            "Lisa 0.6.1",
+            "Lisa 0.6.0 бета: островок",
             "Островок: на Linux без лишнего кода (clippy)",
         ] {
             assert!(internal(subject), "{subject}");
         }
         for subject in [
-            "Axiom открывает ссылки быстрее",
+            "Lisa открывает ссылки быстрее",
             "Linux, NVIDIA: видео",
             "Тестеры: отчёт",
             "Панель ИИ — только для AI Mode: ссылки",

@@ -1,27 +1,27 @@
-# Установка Axiom на Windows одной командой (PowerShell):
-#   irm https://raw.githubusercontent.com/mylifeitsbest/axiom/main/install.ps1 | iex
+# Установка Lisa на Windows одной командой (PowerShell):
+#   irm https://raw.githubusercontent.com/Mad-brnv/Lisa-Browser/main/install.ps1 | iex
 #
-# Скачивает последний релиз, проверяет SHA256, ставит в %LOCALAPPDATA%\Programs\Axiom
-# (без прав администратора) и запускает Axiom.
+# Скачивает последний релиз, проверяет SHA256, ставит в %LOCALAPPDATA%\Programs\Lisa
+# (без прав администратора) и запускает Lisa.
 #
 # Открытая бета без заявки. Выполните в новом окне PowerShell:
-#   $env:AXIOM_BETA='1'; irm https://raw.githubusercontent.com/mylifeitsbest/axiom/main/install.ps1 | iex
-# Дальше новые бета-версии Axiom предлагает сам.
+#   $env:AXIOM_BETA='1'; irm https://raw.githubusercontent.com/Mad-brnv/Lisa-Browser/main/install.ps1 | iex
+# Дальше новые бета-версии Lisa предлагает сам.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $beta = $env:AXIOM_BETA -and $env:AXIOM_BETA -notin @('0', 'no', 'false')
 $base = if ($beta) {
-    'https://github.com/mylifeitsbest/axiom/releases/download/beta'
+    'https://github.com/Mad-brnv/Lisa-Browser/releases/download/beta'
 } else {
-    'https://github.com/mylifeitsbest/axiom/releases/latest/download'
+    'https://github.com/Mad-brnv/Lisa-Browser/releases/latest/download'
 }
-$name = 'Axiom-windows-x64.exe'
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ("axiom-" + [guid]::NewGuid())
+$name = 'Lisa-windows-x64.exe'
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("lisa-" + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $tmp | Out-Null
 
 try {
-    Write-Host $(if ($beta) { 'Скачиваю бета-версию Axiom...' } else { 'Скачиваю Axiom...' })
+    Write-Host $(if ($beta) { 'Скачиваю бета-версию Lisa...' } else { 'Скачиваю Lisa...' })
     # Вместо страницы ошибки GitHub целиком — одна понятная строка.
     function Get-File($url, $out) {
         try { Invoke-WebRequest $url -OutFile $out -UseBasicParsing }
@@ -50,13 +50,13 @@ try {
     # проверить издателя» на каждом запуске.
     Unblock-File "$tmp\$name" -ErrorAction SilentlyContinue
     Start-Process -FilePath "$tmp\$name" -ArgumentList '--install' -Wait
-    $exe = Join-Path $env:LOCALAPPDATA 'Programs\Axiom\axiom.exe'
+    $exe = Join-Path $env:LOCALAPPDATA 'Programs\LisaBrowser\lisa.exe'
     if (-not (Test-Path $exe) -or (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() -ne $actual) {
-        throw 'Не удалось заменить axiom.exe. Закройте Axiom и запустите установку ещё раз.'
+        throw 'Не удалось заменить lisa.exe. Закройте Lisa и запустите установку ещё раз.'
     }
     Unblock-File $exe -ErrorAction SilentlyContinue
     Write-Host "Готово: $exe"
-    Write-Host 'Что Axiom отправляет сам и как это выключить: https://github.com/mylifeitsbest/axiom/blob/main/PRIVACY.md'
+    Write-Host 'Что Lisa отправляет сам и как это выключить: https://github.com/Mad-brnv/Lisa-Browser/blob/main/PRIVACY.md'
     Start-Process $exe
 }
 finally {

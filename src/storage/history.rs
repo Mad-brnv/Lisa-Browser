@@ -192,7 +192,7 @@ impl History {
         self.entries.len()
     }
 
-    /// Страница истории (`axiom://history`): свежие посещения сверху. С запросом —
+    /// Страница истории (`lisa://history`): свежие посещения сверху. С запросом —
     /// только записи, где все его слова есть в адресе или заголовке, по всей истории.
     pub fn page(&self, query: &str, offset: usize, limit: usize) -> Page<'_> {
         let words = words(query);
@@ -485,7 +485,7 @@ mod tests {
         h.record("https://docs.rs/wry/latest/wry/", "wry - Rust");
         h.record("https://github.com/tauri-apps/wry", "tauri-apps/wry");
         h.record("https://github.com/tauri-apps/wry", "tauri-apps/wry");
-        h.record("axiom://newtab", "skip me");
+        h.record("lisa://newtab", "skip me");
         h.record("https://duckduckgo.com/?q=wry", "wry at DuckDuckGo");
         h.record("https://yandex.ru/search/?text=wry", "wry — Яндекс");
 

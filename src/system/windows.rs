@@ -11,21 +11,37 @@ use windows_registry::CURRENT_USER;
 
 use super::{install_path, same_file};
 
-const APP: &str = "Axiom";
-const URL_PROGID: &str = "AxiomURL";
-const HTML_PROGID: &str = "AxiomHTML";
-const CLIENT_KEY: &str = r"Software\Clients\StartMenuInternet\Axiom";
+const APP: &str = "Lisa Browser";
+const URL_PROGID: &str = "LisaBrowserURL";
+const HTML_PROGID: &str = "LisaBrowserHTML";
+const CLIENT_KEY: &str = r"Software\Clients\StartMenuInternet\LisaBrowser";
 
-/// Копирует себя в `%LOCALAPPDATA%\Programs\Axiom`, создаёт ярлык и регистрирует браузер.
+/// Задаёт отдельную идентичность Lisa для группировки окон и значка на панели задач Windows.
+/// Иначе Windows может продолжить группировать окно с закреплённым Axiom.
+pub fn set_app_user_model_id() {
+    const APP_ID: &str = "Lisa.Browser";
+    let wide: Vec<u16> = APP_ID.encode_utf16().chain(std::iter::once(0)).collect();
+    #[link(name = "shell32")]
+    unsafe extern "system" {
+        fn SetCurrentProcessExplicitAppUserModelID(app_id: *const u16) -> i32;
+    }
+    // SAFETY: `wide` — корректная UTF-16-строка с завершающим NUL и живёт до возврата.
+    let result = unsafe { SetCurrentProcessExplicitAppUserModelID(wide.as_ptr()) };
+    if result < 0 {
+        eprintln!("не удалось задать AppUserModelID Lisa: HRESULT 0x{:08X}", result as u32);
+    }
+}
+
+/// Копирует себя в `%LOCALAPPDATA%\Programs\LisaBrowser`, создаёт ярлык и регистрирует браузер.
 pub fn install() -> Result<PathBuf> {
-    let current = std::env::current_exe().context("не найден путь к axiom.exe")?;
+    let current = std::env::current_exe().context("не найден путь к lisa.exe")?;
     let target = install_path().ok_or_else(|| anyhow!("не найдена папка LOCALAPPDATA"))?;
     if !same_file(&current, &target) {
         if let Some(dir) = target.parent() {
             fs::create_dir_all(dir).context("не удалось создать папку установки")?;
         }
         fs::copy(&current, &target).context(
-            "не удалось скопировать axiom.exe — закройте установленную копию и повторите",
+            "не удалось скопировать lisa.exe — закройте установленную копию и повторите",
         )?;
     }
     // fs::copy (CopyFileExW) переносит и потоки NTFS, с ними — метку «скачано из
@@ -38,7 +54,7 @@ pub fn install() -> Result<PathBuf> {
 }
 
 /// Снимает с файла метку «скачано из интернета» (поток `Zone.Identifier`, Mark of the
-/// Web). Метки нет — ничего не делает. Только для файлов, которые Axiom сам положил
+/// Web). Метки нет — ничего не делает. Только для файлов, которые Lisa сам положил
 /// в свою папку: установленной копии и её обновления.
 pub fn strip_web_mark(path: &Path) {
     let mut stream = path.as_os_str().to_owned();
@@ -74,8 +90,8 @@ fn register(exe: &std::path::Path) -> Result<()> {
     let open_url = format!("\"{exe}\" \"%1\"");
 
     for (progid, name) in [
-        (URL_PROGID, "Axiom URL"),
-        (HTML_PROGID, "Axiom HTML Document"),
+        (URL_PROGID, "Lisa URL"),
+        (HTML_PROGID, "Lisa HTML Document"),
     ] {
         let key = CURRENT_USER.create(format!(r"Software\Classes\{progid}"))?;
         key.set_string("", name)?;
@@ -125,7 +141,7 @@ fn start_menu_link() -> Option<PathBuf> {
     Some(
         base.data_dir()
             .join(r"Microsoft\Windows\Start Menu\Programs")
-            .join("Axiom.lnk"),
+            .join("Lisa Browser.lnk"),
     )
 }
 
@@ -179,7 +195,7 @@ fn write_link(exe: &Path, link: &Path) -> Result<()> {
     result.map_err(|err| anyhow!("не удалось создать ярлык в меню «Пуск»: {err}"))
 }
 
-/// Убирает регистрацию и ярлык (`axiom.exe --uninstall`). Профиль не трогает.
+/// Убирает регистрацию и ярлык (`lisa.exe --uninstall`). Профиль не трогает.
 pub fn uninstall() -> Result<()> {
     let _ = CURRENT_USER.remove_tree(CLIENT_KEY);
     let _ = CURRENT_USER.remove_tree(format!(r"Software\Classes\{URL_PROGID}"));
@@ -202,7 +218,7 @@ pub fn is_default_browser() -> bool {
         .is_some_and(|id| id.eq_ignore_ascii_case(URL_PROGID))
 }
 
-/// Открывает «Приложения по умолчанию» (на Windows 11 — сразу страницу Axiom).
+/// Открывает «Приложения по умолчанию» (на Windows 11 — сразу страницу Lisa).
 /// Адрес отдаём самой Windows через `ShellExecute`, а не `explorer.exe`: Проводник
 /// в Windows 11 26H2 не принимает `ms-settings:` с `?…` и открывает «Документы».
 /// Может ждать, пока запустятся «Параметры», — звать не из потока окна.
@@ -219,7 +235,7 @@ pub fn open_default_apps() -> Result<()> {
 /// знает только Windows 11 (сборка 22000 и новее); Windows 10 — общий список.
 fn default_apps_uri(build: Option<u32>) -> String {
     if build.is_some_and(|b| b >= 22_000) {
-        format!("ms-settings:defaultapps?registeredAppUser={APP}")
+        format!("ms-settings:defaultapps?registeredAppUser={}", APP.replace(' ', "%20"))
     } else {
         "ms-settings:defaultapps".into()
     }
@@ -242,7 +258,7 @@ mod tests {
     fn start_menu_link_is_written_in_process() -> Result<()> {
         let dir = tempfile::tempdir()?;
         let exe = std::env::current_exe()?;
-        let link = dir.path().join("Programs").join("Axiom.lnk");
+        let link = dir.path().join("Programs").join("Lisa Browser.lnk");
         write_link(&exe, &link)?;
         let bytes = fs::read(&link)?;
         // Заголовок .lnk: размер 0x4C и CLSID ShellLink.
@@ -254,7 +270,7 @@ mod tests {
     #[test]
     fn web_mark_is_stripped() -> Result<()> {
         let dir = tempfile::tempdir()?;
-        let file = dir.path().join("axiom.exe");
+        let file = dir.path().join("lisa.exe");
         fs::write(&file, b"exe")?;
         let mut stream = file.as_os_str().to_owned();
         stream.push(":Zone.Identifier");
@@ -272,11 +288,11 @@ mod tests {
     fn default_apps_page_by_build() {
         assert_eq!(
             default_apps_uri(Some(26_300)),
-            "ms-settings:defaultapps?registeredAppUser=Axiom"
+            "ms-settings:defaultapps?registeredAppUser=Lisa%20Browser"
         );
         assert_eq!(
             default_apps_uri(Some(22_000)),
-            "ms-settings:defaultapps?registeredAppUser=Axiom"
+            "ms-settings:defaultapps?registeredAppUser=Lisa%20Browser"
         );
         assert_eq!(default_apps_uri(Some(19_045)), "ms-settings:defaultapps");
         assert_eq!(default_apps_uri(None), "ms-settings:defaultapps");

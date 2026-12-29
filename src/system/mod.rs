@@ -4,7 +4,7 @@
 //! администратора не нужны. Сделать браузер основным Windows разрешает только
 //! пользователю, поэтому открываем нужную страницу параметров.
 //!
-//! Linux: Axiom ставится пакетом (.deb, pacman), а основным браузером
+//! Linux: Lisa ставится пакетом (.deb, pacman), а основным браузером
 //! становится через `xdg-settings`.
 
 pub mod clipboard;
@@ -27,13 +27,18 @@ mod windows;
 #[cfg(windows)]
 pub use windows::strip_web_mark;
 
+#[cfg(windows)]
+pub fn set_app_user_model_id() {
+    windows::set_app_user_model_id();
+}
+
 use std::path::PathBuf;
 
 use serde::Serialize;
 
 /// Этот процесс стал главным окном профиля: отмечаем версию в профиле
 /// и в фоне подтягиваем устаревшую установленную копию (Windows).
-/// Возвращает прежнюю версию, если Axiom с неё обновился.
+/// Возвращает прежнюю версию, если Lisa с неё обновился.
 pub fn started(paths: &crate::storage::Paths) -> Option<crate::update::Version> {
     let before = handoff::record(paths);
     #[cfg(windows)]
@@ -68,15 +73,15 @@ pub fn status() -> Status {
     }
 }
 
-/// `%LOCALAPPDATA%\Programs\Axiom\axiom.exe`
+/// `%LOCALAPPDATA%\Programs\LisaBrowser\lisa.exe`
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn install_path() -> Option<PathBuf> {
     let base = directories::BaseDirs::new()?;
     Some(
         base.data_local_dir()
             .join("Programs")
-            .join("Axiom")
-            .join("axiom.exe"),
+            .join("LisaBrowser")
+            .join("lisa.exe"),
     )
 }
 
@@ -104,7 +109,7 @@ fn same_file(a: &std::path::Path, b: &std::path::Path) -> bool {
 #[cfg(windows)]
 pub use self::windows::{install, is_default_browser, uninstall};
 
-/// Делает Axiom браузером по умолчанию. `Ok(true)` — готово сразу,
+/// Делает Lisa браузером по умолчанию. `Ok(true)` — готово сразу,
 /// `Ok(false)` — открыты системные параметры, выбор за пользователем.
 #[cfg(windows)]
 pub fn make_default() -> anyhow::Result<bool> {
@@ -117,12 +122,12 @@ pub use self::linux::{is_default_browser, make_default};
 
 #[cfg(not(windows))]
 pub fn install() -> anyhow::Result<PathBuf> {
-    anyhow::bail!("на этой системе Axiom ставится через пакетный менеджер")
+    anyhow::bail!("на этой системе Lisa ставится через пакетный менеджер")
 }
 
 #[cfg(not(windows))]
 pub fn uninstall() -> anyhow::Result<()> {
-    anyhow::bail!("на этой системе Axiom удаляется через пакетный менеджер")
+    anyhow::bail!("на этой системе Lisa удаляется через пакетный менеджер")
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
@@ -132,5 +137,5 @@ pub fn is_default_browser() -> bool {
 
 #[cfg(not(any(windows, target_os = "linux")))]
 pub fn make_default() -> anyhow::Result<bool> {
-    anyhow::bail!("выберите Axiom браузером по умолчанию в настройках системы")
+    anyhow::bail!("выберите Lisa браузером по умолчанию в настройках системы")
 }

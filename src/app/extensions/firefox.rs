@@ -16,7 +16,7 @@
 //! установки — человек сам решит, ставить ли. Совсем неподходящее (тема, словарь, версия
 //! только для Android) отклоняем сразу с объяснением.
 //!
-//! Сеть — только по нажатию «Установить в Axiom»: запрос к API магазина (адрес файла и
+//! Сеть — только по нажатию «Установить в Lisa»: запрос к API магазина (адрес файла и
 //! его SHA-256) и скачивание файла; скачанный файл сверяется с хешем из ответа API.
 
 use std::{fs, path::Path};
@@ -40,7 +40,7 @@ const BACKGROUND: &str = "axiom-background.js";
 const SHIM: &str = "axiom-firefox.js";
 const SHIM_CODE: &str = include_str!("firefox_shim.js");
 
-/// Разрешения, за которыми стоят API только Firefox: в Axiom эти функции не заработают.
+/// Разрешения, за которыми стоят API только Firefox: в Lisa эти функции не заработают.
 const FIREFOX_ONLY: &[(&str, &str)] = &[
     ("proxy", "прокси расширения"),
     ("contextualIdentities", "контейнеры Firefox"),
@@ -125,12 +125,12 @@ struct Release {
 fn release(addon: &Value, slug: &str) -> Result<Release> {
     match addon["type"].as_str().unwrap_or_default() {
         "extension" => {}
-        "statictheme" => bail!("Это тема оформления Firefox — в Axiom ставятся только расширения"),
+        "statictheme" => bail!("Это тема оформления Firefox — в Lisa ставятся только расширения"),
         "dictionary" => bail!(
-            "Это словарь для проверки орфографии Firefox — в Axiom ставятся только расширения"
+            "Это словарь для проверки орфографии Firefox — в Lisa ставятся только расширения"
         ),
-        "language" => bail!("Это языковой пакет Firefox — в Axiom ставятся только расширения"),
-        _ => bail!("Это не расширение — в Axiom ставятся только расширения"),
+        "language" => bail!("Это языковой пакет Firefox — в Lisa ставятся только расширения"),
+        _ => bail!("Это не расширение — в Lisa ставятся только расширения"),
     }
     ensure!(
         addon["status"] == "public" && addon["is_disabled"] != true,
@@ -300,8 +300,8 @@ pub(super) fn prepare(root: &Path, slug: String) -> Result<Package> {
     let legacy = data["manifest_version"].as_u64() == Some(2);
     convert(&mut data, &extracted, key)?;
     let converted = serde_json::to_vec(&data)?;
-    // Папка — по пакету и по тому, как Axiom его переделал: та же версия расширения после
-    // обновления Axiom не возьмёт файлы, переделанные по-старому.
+    // Папка — по пакету и по тому, как Lisa его переделал: та же версия расширения после
+    // обновления Lisa не возьмёт файлы, переделанные по-старому.
     let mut digest = Sha256::new();
     digest.update(&bytes);
     digest.update(&converted);
@@ -363,7 +363,7 @@ fn convert(manifest: &mut Value, root: &Path, key: String) -> Result<()> {
     };
     ensure!(
         !object.contains_key("experiment_apis"),
-        "Расширение использует внутренние API Firefox — в Axiom оно работать не может"
+        "Расширение использует внутренние API Firefox — в Lisa оно работать не может"
     );
     // Только для Firefox. `update_url` убираем ещё и затем, чтобы движок сам не ходил
     // за обновлениями по адресу из пакета.
@@ -422,7 +422,7 @@ fn convert(manifest: &mut Value, root: &Path, key: String) -> Result<()> {
     if shim {
         write_new(&root.join(SHIM), SHIM_CODE)?;
     }
-    // Последним: по этому файлу Axiom узнаёт, что прослойка «текущей вкладки» уже стоит.
+    // Последним: по этому файлу Lisa узнаёт, что прослойка «текущей вкладки» уже стоит.
     background::write_current_tab(root)
 }
 

@@ -70,7 +70,7 @@ pub(crate) struct Entry {
     enabled: bool,
     can_open: bool,
     icon: Option<String>,
-    /// Ctrl+H открывает страницу этого расширения вместо истории Axiom.
+    /// Ctrl+H открывает страницу этого расширения вместо истории Lisa.
     replaces_history: bool,
     /// Своя страница истории (`chrome_url_overrides.history`).
     #[serde(skip)]
@@ -95,7 +95,7 @@ pub(super) enum Action {
     Restart(Vec<String>),
 }
 
-/// Прослойки Axiom в расширениях из магазинов — нынешние (до запуска движка вкладок).
+/// Прослойки Lisa в расширениях из магазинов — нынешние (до запуска движка вкладок).
 /// Возвращает ID расширений, которые после запуска нужно перезапустить (`Action::Restart`).
 pub(super) fn refresh_installed(root: &std::path::Path) -> Vec<String> {
     background::refresh(&root.join("extension-store"))
@@ -145,7 +145,7 @@ impl super::App {
         }
     }
 
-    /// «Установить в Axiom» на странице расширения в магазине Firefox.
+    /// «Установить в Lisa» на странице расширения в магазине Firefox.
     pub(super) fn install_firefox_addon(&mut self, expected: String) {
         if self.extensions_busy {
             self.send(&ToUi::Toast {

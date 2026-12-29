@@ -1,4 +1,4 @@
-//! Служебный webview интерфейса: раздача файлов `ui/` по протоколу `axiom://`
+//! Служебный webview интерфейса: раздача файлов `ui/` по протоколу `lisa://`
 //! и проверка, что IPC пришёл именно отсюда.
 
 pub mod hotkeys;
@@ -8,11 +8,11 @@ use std::borrow::Cow;
 
 use wry::http::{Request, Response, StatusCode, header::CONTENT_TYPE};
 
-/// На Windows wry отдаёт свой протокол как `https://axiom.localhost/`.
+/// На Windows wry отдаёт свой протокол как `https://lisa.localhost/`.
 #[cfg(windows)]
-pub const ORIGIN: &str = "https://axiom.localhost/";
+pub const ORIGIN: &str = "https://lisa.localhost/";
 #[cfg(not(windows))]
-pub const ORIGIN: &str = "axiom://localhost/";
+pub const ORIGIN: &str = "lisa://localhost/";
 
 /// Профиль WebView2 интерфейса (папка `webview/EBWebView/WV2Profile_ui`). Окружение у интерфейса
 /// общее со вкладками — свой набор служебных процессов движка стоил бы ~60 МБ, — а
@@ -70,6 +70,11 @@ struct Asset {
 }
 
 const ASSETS: &[Asset] = &[
+    Asset {
+        path: "/lisa-icon.png",
+        mime: "image/png",
+        bytes: include_bytes!("../../ui/lisa-icon.png"),
+    },
     Asset {
         path: "/window-icons.png",
         mime: "image/png",
@@ -303,8 +308,8 @@ mod tests {
         assert!(is_ui_origin(&url_for(true)));
         assert!(url_for(true).contains("index.html?incognito"));
         assert!(!url_for(false).contains("incognito"));
-        assert!(!is_ui_origin("https://evil.example/axiom.localhost/"));
-        assert!(!is_ui_origin("https://axiom.localhost.evil.example/"));
+        assert!(!is_ui_origin("https://evil.example/lisa.localhost/"));
+        assert!(!is_ui_origin("https://lisa.localhost.evil.example/"));
     }
 
     #[test]

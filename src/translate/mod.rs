@@ -84,7 +84,7 @@ pub const MAX_PROBES: u8 = 3;
 /// Подряд неудачных запросов, после которых бросаем дозапросы нового текста.
 pub const MAX_ERRORS: u8 = 3;
 
-/// Можно ли перевести страницу по адресу: сайты и файлы. Свои страницы Axiom,
+/// Можно ли перевести страницу по адресу: сайты и файлы. Свои страницы Lisa,
 /// страницы расширений и исходный код (`view-source:`) — нет.
 pub fn can_translate(url: &str) -> bool {
     url::Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https" | "file"))
@@ -704,8 +704,8 @@ mod tests {
         assert!(can_translate("http://127.0.0.1:8000/a.html"));
         assert!(can_translate("file:///C:/docs/readme.html"));
         for url in [
-            "axiom://newtab",
-            "axiom://settings",
+            "lisa://newtab",
+            "lisa://settings",
             "view-source:https://example.com/",
             "chrome-extension://abcdefghijklmnop/options.html",
             "about:blank",

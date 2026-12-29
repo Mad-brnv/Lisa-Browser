@@ -22,16 +22,16 @@ use serde::{Serialize, de::DeserializeOwned};
 
 #[derive(Debug, Clone)]
 pub struct Paths {
-    /// Корень профиля: `%LOCALAPPDATA%\Axiom\data` на Windows.
+    /// Корень профиля: `%LOCALAPPDATA%\LisaBrowser\data` на Windows.
     pub root: PathBuf,
 }
 
 impl Paths {
-    /// `AXIOM_PROFILE=<папка>` — отдельный профиль (портативный режим, тесты).
+    /// `LISA_PROFILE=<папка>` — отдельный профиль (портативный режим, тесты).
     pub fn resolve() -> Result<Self> {
-        let root = match std::env::var_os("AXIOM_PROFILE").filter(|v| !v.is_empty()) {
+        let root = match std::env::var_os("LISA_PROFILE").filter(|v| !v.is_empty()) {
             Some(dir) => PathBuf::from(dir),
-            None => ProjectDirs::from("", "", "Axiom")
+            None => ProjectDirs::from("", "", "LisaBrowser")
                 .ok_or_else(|| anyhow!("не найдена домашняя папка пользователя"))?
                 .data_local_dir()
                 .to_path_buf(),
@@ -69,7 +69,7 @@ pub fn drop_dir(dir: PathBuf) {
         return;
     }
     let _ = std::thread::Builder::new()
-        .name("axiom-old-data".into())
+        .name("lisa-old-data".into())
         .spawn(move || {
             if let Err(err) = fs::remove_dir_all(&dir) {
                 eprintln!("не удалось убрать {}: {err}", dir.display());
@@ -94,7 +94,7 @@ pub fn drop_ai_data(root: &Path) {
         return;
     }
     let _ = std::thread::Builder::new()
-        .name("axiom-ai-data".into())
+        .name("lisa-ai-data".into())
         .spawn(move || {
             for dir in old {
                 if let Err(err) = fs::remove_dir_all(&dir) {
@@ -212,7 +212,7 @@ pub fn open_private(path: &Path) -> io::Result<fs::File> {
 ///
 /// На Linux куки WebKitGTK лежат в профиле открытым текстом, а домашняя папка
 /// бывает открыта другим пользователям (`0755`), и профиль можно вынести
-/// на общий диск (`AXIOM_PROFILE`). Поэтому папки профиля — `0700`,
+/// на общий диск (`LISA_PROFILE`). Поэтому папки профиля — `0700`,
 /// наши файлы — `0600`. Ошибки смены прав молча пропускаем: на флешке с FAT
 /// права не меняются вовсе, а профиль должен работать и там.
 #[cfg(unix)]
@@ -251,7 +251,7 @@ mod owner {
 
     /// Профиль, созданный прежними версиями (`0755`), закрываем при запуске.
     /// Только сам корень, не родителей. Общую папку со sticky-битом не трогаем,
-    /// даже если `AXIOM_PROFILE` указывает прямо на неё.
+    /// даже если `LISA_PROFILE` указывает прямо на неё.
     pub fn close_root(root: &Path) {
         let Ok(meta) = fs::metadata(root) else {
             return;

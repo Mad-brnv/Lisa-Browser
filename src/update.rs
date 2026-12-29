@@ -1,4 +1,4 @@
-//! Обновления: Axiom сам узнаёт о новом релизе и предлагает обновиться.
+//! Обновления: Lisa сам узнаёт о новом релизе и предлагает обновиться.
 //!
 //! Номер последней версии берём из перенаправления `releases/latest` →
 //! `releases/tag/vX.Y.Z`: это обычная страница GitHub, а не API, поэтому лимита
@@ -8,12 +8,12 @@
 //!
 //! Windows: новый exe скачивается рядом с текущим, сверяется с SHA256SUMS.txt
 //! релиза и встаёт на его место. Работающий exe можно переименовать, но нельзя
-//! удалить, поэтому старый файл уезжает в `axiom.exe.old`, а новый процесс
-//! (`--updated`) ждёт, пока старый закроется. `axiom.exe.old` остаётся, пока
+//! удалить, поэтому старый файл уезжает в `lisa.exe.old`, а новый процесс
+//! (`--updated`) ждёт, пока старый закроется. `lisa.exe.old` остаётся, пока
 //! новая версия не проработает 10 минут: если она не запускается, достаточно
-//! закрыть Axiom, удалить `axiom.exe` и переименовать `axiom.exe.old` в `axiom.exe`.
+//! закрыть Lisa, удалить `lisa.exe` и переименовать `lisa.exe.old` в `lisa.exe`.
 //!
-//! Linux: Axiom стоит пакетом, обновлять его — дело apt или pacman.
+//! Linux: Lisa стоит пакетом, обновлять его — дело apt или pacman.
 //! Показываем готовую команду.
 //!
 //! Открытая бета на Windows и Arch. По выбору пользователя проверяем ещё
@@ -38,14 +38,14 @@ mod notes;
 mod winhttp;
 pub use notes::{Range as NotesRange, Section as NotesSection, Which as NotesWhich};
 
-const REPO: &str = "https://github.com/mylifeitsbest/axiom";
+const REPO: &str = "https://github.com/Mad-brnv/Lisa-Browser";
 #[cfg_attr(not(windows), allow(dead_code))]
-const ASSET: &str = "Axiom-windows-x64.exe";
+const ASSET: &str = "Lisa-windows-x64.exe";
 #[cfg_attr(not(windows), allow(dead_code))]
 const SUMS: &str = "SHA256SUMS.txt";
 /// Аргумент запуска новой версии сразу после обновления.
 pub const UPDATED_FLAG: &str = "--updated";
-/// Как часто проверять, пока Axiom открыт.
+/// Как часто проверять, пока Lisa открыт.
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// Бета-версии выходят с каждым коммитом — их проверяем чаще.
 const EVERY_BETA: Duration = Duration::from_secs(30 * 60);
@@ -133,9 +133,9 @@ pub fn current_string() -> &'static str {
 }
 
 /// Команда установки открытой беты в Arch.
-const BETA_LINUX_COMMAND: &str = "curl -fsSL https://raw.githubusercontent.com/mylifeitsbest/axiom/main/install.sh | sh -s -- --beta";
+const BETA_LINUX_COMMAND: &str = "curl -fsSL https://raw.githubusercontent.com/Mad-brnv/Lisa-Browser/main/install.sh | sh -s -- --beta";
 
-/// Чем обновляется эта копия Axiom. Каждая система использует свои варианты.
+/// Чем обновляется эта копия Lisa. Каждая система использует свои варианты.
 #[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -184,7 +184,7 @@ impl How {
             Self::Pacman => "sudo pacman -Syu",
             // Скрипт сам выберет yay/paru или makepkg и не обновляет всю систему.
             Self::Aur => {
-                "curl -fsSL https://raw.githubusercontent.com/mylifeitsbest/axiom/main/install.sh | sh"
+                "curl -fsSL https://raw.githubusercontent.com/Mad-brnv/Lisa-Browser/main/install.sh | sh"
             }
             Self::InPlace | Self::Manual => "",
         }
@@ -299,7 +299,7 @@ pub struct View {
     pub beta_build: bool,
     /// Бета-версии для этой системы есть: показываем переключатель.
     pub beta_available: bool,
-    /// Axiom только что обновился с этой версии: интерфейс предложит «Что нового».
+    /// Lisa только что обновился с этой версии: интерфейс предложит «Что нового».
     pub updated_from: Option<String>,
 }
 
@@ -316,7 +316,7 @@ pub struct Updater {
     how: How,
     /// Следить и за бета-версиями (если они есть для этой системы).
     beta: bool,
-    /// С какой версии Axiom обновился перед этим запуском.
+    /// С какой версии Lisa обновился перед этим запуском.
     updated_from: Option<Version>,
 }
 
@@ -553,7 +553,7 @@ pub(crate) fn curl() -> Command {
     // `-q` первым: не читать пользовательский .curlrc.
     cmd.args(["-q", "--silent", "--show-error", "--connect-timeout", "15"])
         .arg("--user-agent")
-        .arg(format!("Axiom/{}", Version::current()))
+        .arg(format!("Lisa/{}", Version::current()))
         .stdin(Stdio::null());
     if base_url().starts_with("https://") {
         // Только HTTPS, в том числе после перенаправлений на хранилище файлов.
@@ -683,17 +683,17 @@ fn version_from_tag_url(url: &str) -> Option<Version> {
 fn download(version: Version, events: &EventLoopProxy<UserEvent>) -> Result<Downloaded> {
     use std::fs;
 
-    let exe = std::env::current_exe().context("не найден путь к axiom.exe")?;
+    let exe = std::env::current_exe().context("не найден путь к lisa.exe")?;
     let dir = exe
         .parent()
-        .ok_or_else(|| anyhow!("не найдена папка Axiom"))?;
+        .ok_or_else(|| anyhow!("не найдена папка Lisa"))?;
     let part = dir.join(format!("axiom-{version}.download"));
     let base = format!("{}/releases/download/{}", base_url(), version.tag());
     let sums = get_text(&format!("{base}/{SUMS}"), 60).context("контрольные суммы")?;
     let expected =
         checksum_for(&sums, ASSET).ok_or_else(|| anyhow!("в {SUMS} нет строки для {ASSET}"))?;
 
-    // Сразу видно, можно ли писать в папку (например, Axiom лежит в Program Files).
+    // Сразу видно, можно ли писать в папку (например, Lisa лежит в Program Files).
     fs::File::create(&part).with_context(|| {
         format!(
             "нет доступа к папке {} — скачайте новую версию вручную",
@@ -776,7 +776,7 @@ fn download_curl(url: &str, part: &Path, events: &EventLoopProxy<UserEvent>) -> 
 
 #[cfg(not(windows))]
 fn download(_version: Version, _events: &EventLoopProxy<UserEvent>) -> Result<Downloaded> {
-    bail!("на этой системе Axiom обновляется пакетным менеджером")
+    bail!("на этой системе Lisa обновляется пакетным менеджером")
 }
 
 /// Строка `sha256  имя` из вывода `sha256sum`.
@@ -860,7 +860,7 @@ pub(crate) fn rename_retry(from: &Path, to: &Path) -> std::io::Result<()> {
 fn install_and_launch(part: &Path, sha256: &str) -> Result<()> {
     use std::fs;
 
-    let exe = std::env::current_exe().context("не найден путь к axiom.exe")?;
+    let exe = std::env::current_exe().context("не найден путь к lisa.exe")?;
     let old = old_path(&exe);
     let _ = fs::remove_file(&old);
     rename_retry(&exe, &old).context("не удалось освободить место для новой версии")?;
@@ -925,7 +925,7 @@ fn open_locked(path: &Path) -> std::io::Result<std::fs::File> {
 
 #[cfg(not(windows))]
 fn install_and_launch(_part: &Path, _sha256: &str) -> Result<()> {
-    bail!("на этой системе Axiom обновляется пакетным менеджером")
+    bail!("на этой системе Lisa обновляется пакетным менеджером")
 }
 
 /// Exe ещё запущен: Windows не даёт открыть его на запись (а переименовать даёт).
@@ -935,7 +935,7 @@ fn running(exe: &Path) -> bool {
 }
 
 /// Новая версия только что запущена старой: ждём, пока старая закроется.
-/// Её exe (`axiom.exe.old`) остаётся на месте до [`cleanup`]: если новая версия
+/// Её exe (`lisa.exe.old`) остаётся на месте до [`cleanup`]: если новая версия
 /// не заработает, к старой можно вернуться. Вызывается до захвата единственного экземпляра.
 #[cfg(windows)]
 pub fn finish() {
@@ -955,7 +955,7 @@ pub fn finish() {}
 /// WebView2 прежнего процесса — закрытого, обновлённого или вылетевшего — уходит
 /// чуть позже него самого. Если создать окружение раньше, новые webview прицепятся
 /// к уходящему процессу браузера, а то и не создадутся вовсе («Требуемый ресурс
-/// занят»). Вызывается главным экземпляром, когда профиль уже его: живого Axiom
+/// занят»). Вызывается главным экземпляром, когда профиль уже его: живого Lisa
 /// с этими папками нет, и в обычный запуск ждать нечего.
 #[cfg(windows)]
 pub fn wait_webview(paths: &crate::storage::Paths) {
@@ -972,7 +972,7 @@ pub fn wait_webview(paths: &crate::storage::Paths) {
         }
         !busy()
     };
-    // Движок закрытого Axiom обычно уходит за секунду-две.
+    // Движок закрытого Lisa обычно уходит за секунду-две.
     if free_within(Duration::from_secs(5)) {
         return;
     }
@@ -1003,7 +1003,7 @@ fn webview_locks(root: &Path) -> Vec<PathBuf> {
 }
 
 /// Сколько новая версия должна проработать, прежде чем удалить прежний exe:
-/// если она не запускается или сразу падает, `axiom.exe.old` можно вернуть на место.
+/// если она не запускается или сразу падает, `lisa.exe.old` можно вернуть на место.
 #[cfg_attr(not(windows), allow(dead_code))]
 const KEEP_OLD: Duration = Duration::from_secs(10 * 60);
 
@@ -1146,10 +1146,10 @@ mod tests {
 
     #[test]
     fn reads_tag_from_redirect() {
-        let url = "https://github.com/mylifeitsbest/axiom/releases/tag/v0.3.1";
+        let url = "https://github.com/Mad-brnv/Lisa-Browser/releases/tag/v0.3.1";
         assert_eq!(version_from_tag_url(url), Some(v(0, 3, 1)));
         assert_eq!(
-            version_from_tag_url("https://github.com/mylifeitsbest/axiom/releases"),
+            version_from_tag_url("https://github.com/Mad-brnv/Lisa-Browser/releases"),
             None
         );
         assert_eq!(version_from_tag_url(""), None);
@@ -1159,20 +1159,20 @@ mod tests {
     fn finds_checksum() {
         let hash = "a".repeat(64);
         let sums = format!(
-            "{}  axiom_amd64.deb\n{hash}  Axiom-windows-x64.exe\n{}  Axiom-windows-x64.zip\n",
+            "{}  axiom_amd64.deb\n{hash}  Lisa-windows-x64.exe\n{}  Lisa-windows-x64.zip\n",
             "b".repeat(64),
             "c".repeat(64)
         );
         assert_eq!(checksum_for(&sums, ASSET), Some(hash.clone()));
         assert_eq!(checksum_for(&format!("{hash} *{ASSET}"), ASSET), Some(hash));
-        assert_eq!(checksum_for("zzz  Axiom-windows-x64.exe", ASSET), None);
+        assert_eq!(checksum_for("zzz  Lisa-windows-x64.exe", ASSET), None);
         assert_eq!(checksum_for("", ASSET), None);
     }
 
     #[test]
     fn old_file_sits_next_to_exe() {
-        let exe = Path::new(r"C:\Programs\Axiom\axiom.exe");
-        assert_eq!(old_path(exe), Path::new(r"C:\Programs\Axiom\axiom.exe.old"));
+        let exe = Path::new(r"C:\Programs\Lisa\lisa.exe");
+        assert_eq!(old_path(exe), Path::new(r"C:\Programs\Lisa\lisa.exe.old"));
     }
 
     #[cfg(windows)]
@@ -1183,7 +1183,7 @@ mod tests {
 
         let dir = std::env::temp_dir().join(format!("axiom-update-lock-{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
-        let exe = dir.join("axiom.exe");
+        let exe = dir.join("lisa.exe");
         let body = b"MZ not really a program".to_vec();
         let _ = fs::write(&exe, &body);
         let sum: String = Sha256::digest(&body)

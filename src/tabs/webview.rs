@@ -50,21 +50,21 @@ pub fn styled(builder: WebViewBuilder<'_>, look: Look) -> WebViewBuilder<'_> {
 /// в полном экране (`requestFullscreen` → «not granted»), и видео не разворачивается.
 ///
 /// `AudioServiceOutOfProcess` выключен, чтобы звук страниц выводил сам браузерный процесс
-/// WebView2, прямой потомок axiom.exe. Иначе звук идёт из служебного процесса под ним,
-/// то есть из «внука» axiom.exe. Discord, когда показывают окно Axiom, берёт звук
+/// WebView2, прямой потомок lisa.exe. Иначе звук идёт из служебного процесса под ним,
+/// то есть из «внука» lisa.exe. Discord, когда показывают окно Lisa, берёт звук
 /// процесса, которому принадлежит окно, через process loopback Windows
 /// (`PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE`), а оно на деле ловит только сам
 /// процесс и его прямых потомков. Поэтому звук внука зрители не слышали. Звук внутри
 /// браузерного процесса — обычный режим Chromium на Android. Если упадёт звуковой
 /// драйвер, теперь упадёт весь браузерный процесс, а не только служебный, но после
-/// такого сбоя Axiom сам открывается снова с вкладками (`reports::engine_lost`).
+/// такого сбоя Lisa сам открывается снова с вкладками (`reports::engine_lost`).
 #[cfg_attr(not(windows), allow(dead_code))]
 pub fn browser_args(force_dark: bool) -> String {
     // Chromium берёт только последний `--enable-features` и `--disable-features`:
     // каждый список — одним аргументом.
-    // `msWindowsTaskManager` не выключаем: собрать процессы движка в строку «Axiom»
+    // `msWindowsTaskManager` не выключаем: собрать процессы движка в строку «Lisa»
     // диспетчера задач Windows 11 он не мешает — у программы без пакета MSIX WebView2
-    // всё равно показывает их отдельно, — а без него строки теряют значок и подпись Axiom
+    // всё равно показывает их отдельно, — а без него строки теряют значок и подпись Lisa
     // и выглядят чужими («Обработчик», «Процесс графического процессора»). Проверено
     // в #145 вживую восемью вариантами флагов, профилей и AppUserModelID.
     let mut disable = vec![
@@ -74,7 +74,7 @@ pub fn browser_args(force_dark: bool) -> String {
     ];
     let mut enable: Vec<String> = Vec::new();
     // Страницы одного сайта — в одном процессе движка: вкладки одного сайта и интерфейсы
-    // всех окон (все — `axiom.localhost`) не держат по своему процессу. Каждое лишнее
+    // всех окон (все — `lisa.localhost`) не держат по своему процессу. Каждое лишнее
     // окно стоило ~20 МБ, каждая лишняя вкладка того же сайта — 10–20 МБ. Сайты друг от
     // друга по-прежнему в разных процессах, а профили (вкладки, интерфейс, ИИ,
     // инкогнито) процессов не делят никогда.
@@ -262,7 +262,7 @@ fn tab_builder<'a>(
     };
     // Linux: Referer меняет расширение веб-процесса — процесс вкладки грузит его сразу.
     let builder = super::identity::with_extension(builder);
-    // Страница расширения: `chrome.history` — история Axiom (см. `extensions::history`).
+    // Страница расширения: `chrome.history` — история Lisa (см. `extensions::history`).
     #[cfg(windows)]
     let builder = match &extension {
         Some(_) => builder
@@ -287,8 +287,12 @@ fn tab_builder<'a>(
         // Громкость вкладки — во всех фреймах: звук часто играет во встроенном плеере.
         // (WebView2 и так ставит скрипты во фреймы.) На Linux скрипт пустой, см. `PAGE_SCRIPT`.
         .with_initialization_script_for_main_only(super::volume::PAGE_SCRIPT, false)
-        // Что играет и кнопки для островка — только главный фрейм (см. `media`).
+        // Что играет и кнопки для островка — в главном фрейме.
         .with_initialization_script_for_main_only(super::media::PAGE_SCRIPT, true)
+        // PiP-кнопка для роликов во встроенных cross-origin iframe-плеерах.
+        // false явно включает подфреймы (в WebView2 Windows это и так принудительно).
+        // Скрипт сам выходит в главном фрейме: там работает PAGE_SCRIPT.
+        .with_initialization_script_for_main_only(super::media::FRAME_PIP_SCRIPT, false)
         // Скрытие рекламы — во всех фреймах (Windows; на Linux скрипт пустой).
         .with_initialization_script_for_main_only(crate::adblock::PAGE_SCRIPT, false)
         .with_navigation_handler(move |url| {
@@ -581,7 +585,7 @@ pub fn pin_scale(webview: &WebView, scale: f64) {
     };
     // SAFETY: контроллер принадлежит живому webview, указатели — на локальные переменные.
     unsafe {
-        // Иначе размер текста, сменённый при открытом Axiom, вернул бы ошибку.
+        // Иначе размер текста, сменённый при открытом Lisa, вернул бы ошибку.
         let mut detect = windows_core::BOOL(0);
         if controller
             .ShouldDetectMonitorScaleChanges(&mut detect)
@@ -1108,7 +1112,7 @@ mod args_tests {
         assert_eq!(args.matches("--disable-features=").count(), 1);
         assert_eq!(args.matches("--enable-features=").count(), 1);
         assert!(args.contains("msSmartScreenProtection"));
-        // Без регистрации в диспетчере задач строки движка теряют значок Axiom (#145).
+        // Без регистрации в диспетчере задач строки движка теряют значок Lisa (#145).
         assert!(!args.contains("msWindowsTaskManager"));
         assert!(args.contains("--enable-features=WebContentsForceDark"));
         assert!(!browser_args(false).contains("--enable-features="));

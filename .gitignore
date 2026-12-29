@@ -1,1 +1,45 @@
-/target
+
+# Rust build artifacts
+/target/
+/dist/
+/build/
+/out/
+
+# Installer output
+/installer-output/
+/Output/
+
+# Build logs
+*.log
+run-dev-build.log
+build-installer.log
+
+# Node.js dependencies
+node_modules/
+
+# Wrangler local cache
+**/.wrangler/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Temporary and backup files
+*.tmp
+*.temp
+*.bak
+*.old
+*.orig
+*.rej
+*.swp
+
+# Windows developer files
+.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+
+# macOS metadata
+.DS_Store

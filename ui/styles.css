@@ -1,4 +1,4 @@
-/* Axiom UI. Вся тема — CSS-переменные: их задаёт app.js из настроек.
+/* Lisa UI. Вся тема — CSS-переменные: их задаёт app.js из настроек.
    Анимации только на transform/opacity, длительность × --k (0 — выключены). */
 
 *{box-sizing:border-box}
@@ -29,8 +29,8 @@
    --bg — и INCOGNITO_BG в src/app.rs (фон окна до загрузки интерфейса). */
 [data-incognito][data-mode=dark]{--bg:oklch(.145 var(--c) var(--h));--s1:oklch(.195 var(--c) var(--h));--s2:oklch(.245 var(--c) var(--h));--s3:oklch(.3 var(--c) var(--h));--pg:oklch(.165 var(--c) var(--h))}
 
-html,body{margin:0;height:100%;overflow:hidden}
-body{background:var(--bg);color:var(--t1);font:var(--fs)/1.4 var(--font);-webkit-font-smoothing:antialiased;user-select:none;cursor:default;transition:background-color var(--d3),color var(--d3)}
+html,body{margin:0;height:100%;overflow:hidden;background:#141418}
+body{background:var(--bg,#141418);color:var(--t1,#f0f0f5);font:var(--fs)/1.4 var(--font);-webkit-font-smoothing:antialiased;user-select:none;cursor:default;transition:background-color var(--d3),color var(--d3)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:default}
 input,textarea,select{font:inherit;color:inherit}
 /* Значки: целые размеры (16, 18…), а толщина линии — в пикселях экрана (non-scaling-stroke):
@@ -56,10 +56,18 @@ input,textarea,select{font:inherit;color:inherit}
 [data-layout=two] .row2{display:flex;height:40px}
 [data-layout=two] #row1{height:38px}
 [data-layout=side] .bar{display:none}
+/* В режиме боковых вкладок первая строка остаётся обычной верхней панелью:
+   адресная строка — по центру, кнопки окна — у правого края. */
+.app[data-layout=side] #row1{display:flex;height:42px;padding-right:0}
 .main{flex:1;display:flex;min-height:0;padding:0 var(--gap) var(--gap)}
 [data-layout=side] .main{padding-top:var(--gap)}
-.side{display:none;flex-direction:column;gap:6px;width:var(--side-w);flex:none;margin-right:var(--gap);min-height:0}
-[data-layout=side] .side{display:flex}
+.side{display:none;flex-direction:column;gap:6px;width:var(--side-w);min-width:40px;flex:none;margin-right:var(--gap);min-height:0}
+[data-layout=side] .side{display:flex;min-width:40px;margin-right:0}
+.side-resizer{display:none;position:relative;flex:0 0 8px;width:8px;margin-right:0;cursor:col-resize;touch-action:none;z-index:2}
+[data-layout=side] .side-resizer{display:block}
+.side-resizer::after{content:"";position:absolute;top:50%;left:50%;width:3px;height:38px;margin:-19px 0 0 -1.5px;border-radius:3px;background:var(--s3);opacity:0;transition:opacity var(--d1),background-color var(--d1)}
+.side-resizer:hover::after,.side-resizer.drag::after{opacity:1;background:var(--acc)}
+.app.side-free[data-layout=side] .side-resizer{display:none}
 .side-top{display:flex;align-items:center;gap:2px;height:32px;flex:none}
 .content{position:relative;flex:1;min-width:0;background:var(--pg);border-radius:var(--r);overflow:hidden;transition:background-color var(--d3),border-radius var(--d2),margin-top var(--d3) var(--e)}
 /* Панель снизу (одна и две строки): тот же каркас, перевёрнутый — страница сверху,
@@ -255,9 +263,9 @@ input,textarea,select{font:inherit;color:inherit}
 .app.side-free[data-layout=side] .side{position:relative;z-index:6;width:var(--strip-w);margin-right:var(--side-m);border-radius:var(--r);overflow:hidden;transition:width var(--d2) var(--e),margin-right var(--d2) var(--e),background-color var(--d2),box-shadow var(--d2)}
 .app.side-free.peek[data-layout=side] .side{z-index:16;width:var(--side-w);margin-right:calc(var(--side-m) + var(--strip-w) - var(--side-w));padding-right:6px;background:var(--bg);box-shadow:var(--shadow)}
 .app.side-free[data-layout=side]:not(.peek) .side{cursor:default}
-/* Свёрнутая: в полосе — кнопка «закрепить», значки вкладок, меток групп и открытого
-   пространства; адресной строки, кнопок и названий нет. */
-.app.side-free:not(.peek)[data-layout=side] :is(#nav,#growA,#wc,#omni,#acts,#spHead,.sp-add,.sp:not(.on)){display:none!important}
+/* Свёрнутая: в полосе остаются закрепление, значки вкладок и пространства;
+   адресная строка и кнопки окна остаются в верхней панели. */
+.app.side-free:not(.peek)[data-layout=side] :is(#spHead,.sp-add,.sp:not(.on)){display:none!important}
 .app.side-free:not(.peek)[data-layout=side] .side-top{justify-content:center}
 .app.side-free:not(.peek)[data-layout=side] .tabs{scrollbar-width:none}
 .app.side-free:not(.peek)[data-layout=side] .tablist{justify-content:center}
@@ -281,7 +289,8 @@ input,textarea,select{font:inherit;color:inherit}
 .omni.focus{flex-basis:clamp(300px,44vw,640px);flex-basis:clamp(300px,round(44vw,1px),640px);box-shadow:0 0 0 1.5px color-mix(in oklab,var(--acc) 70%,transparent)}
 .omni.nf{box-shadow:0 0 0 1.5px #e5484d}
 [data-layout=two] .omni{flex:1 1 auto;max-width:820px;margin:0 auto}
-[data-layout=side] .omni{flex:none}
+[data-layout=side] .omni{height:30px;transform:translateY(2px);flex:1 1 clamp(440px,84vw,1100px);flex-basis:clamp(440px,round(84vw,1px),1100px);min-width:260px;max-width:min(84vw,1100px)}
+[data-layout=side] .omni.focus{flex-basis:min(90vw,1160px);max-width:min(90vw,1160px)}
 /* Узкое окно, вкладки в одну строку с адресной: её ширину ограничивает ui/barfit.js —
    чтобы вкладкам осталось их минимальное место, а кнопкам окна — своё. */
 .omni{max-width:var(--omni-max,none)}
@@ -312,7 +321,7 @@ input,textarea,select{font:inherit;color:inherit}
 .extension-action[aria-pressed=true]{background:color-mix(in oklab,var(--acc) 20%,transparent)}
 .acts{position:relative;display:flex;gap:1px}
 .app.no-ai-btn #aiBtn{display:none}
-[data-layout=side] .acts{justify-content:flex-start;padding:2px 0}
+[data-layout=side] .acts{justify-content:flex-end;padding:0;margin-left:auto}
 /* Не влезла в узкое окно — в меню «»» (ui/barfit.js): невидима и стоит на месте «»»,
    поэтому её окошко (загрузки, WARP, обновление, расширение) открывается у «»». */
 .acts .fold{position:absolute;top:50%;right:var(--fold-r,0px);translate:0 -50%;visibility:hidden;pointer-events:none}
@@ -329,8 +338,8 @@ input,textarea,select{font:inherit;color:inherit}
 .wc .close:hover{background:#c42b1c;color:#fff}
 .wc .i.cap{stroke-linecap:butt;stroke-linejoin:miter}
 .wc .i.cap>*{vector-effect:none}
-[data-layout=side] .wc{align-self:center}
-[data-layout=side] .wc button{width:30px;height:30px;border-radius:calc(var(--r)*.7)}
+[data-layout=side] .wc{align-self:stretch;margin-left:0}
+[data-layout=side] .wc button{width:46px;height:auto;border-radius:0}
 /* Пометка окна инкогнито — у кнопок окна, в любой раскладке; сбоку — только значок. */
 .incog{display:none}
 [data-incognito] .incog{display:flex;align-items:center;gap:6px;align-self:center;height:26px;margin-right:6px;padding:0 10px 0 8px;border-radius:999px;background:color-mix(in oklab,var(--acc) 14%,transparent);color:var(--acc);font-size:calc(var(--fs) - .5px);font-weight:550;white-space:nowrap}
@@ -838,7 +847,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 
 .krow{display:flex;align-items:center;justify-content:space-between;min-height:46px;color:var(--t2);font-size:calc(var(--fs) + 1px)}
 .krow+.krow{border-top:1px solid var(--line)}
 .about{display:flex;align-items:center;gap:14px;margin-top:24px;color:var(--t3)}
-.about svg{border-radius:12px}
+.about svg,.about img{border-radius:12px}
 .about span{display:flex;flex-direction:column}
 .about b{color:var(--t1);font-size:15px}
 .about .about-logo{display:flex}
@@ -884,9 +893,7 @@ kbd{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 
 .done-mark{display:inline-grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--acc);color:var(--acc-fg);animation:pop calc(600ms*var(--k)) var(--sp) both}
 .done-mark .i{width:34px;height:34px;stroke-width:3px}
 .onb-logo{display:inline-block;filter:drop-shadow(0 24px 40px color-mix(in oklab,var(--acc) 30%,transparent))}
-.logo-anim .lg-bg{transform-origin:center;animation:pop calc(700ms*var(--k)) var(--sp) both}
-.logo-anim .lg-mk{stroke-dasharray:1;stroke-dashoffset:1;animation:draw calc(900ms*var(--k)) calc(250ms*var(--k)) cubic-bezier(.65,0,.35,1) forwards}
-.logo-anim .lg-dot{transform-box:fill-box;transform-origin:center;animation:pop calc(500ms*var(--k)) calc(1000ms*var(--k)) var(--sp) both}
+.logo-anim{animation:pop calc(700ms*var(--k)) var(--sp) both}
 @keyframes draw{to{stroke-dashoffset:0}}
 
 /* ---------- звёздочка закладки ---------- */
@@ -1244,7 +1251,7 @@ button.trp-row .i{width:15px;height:15px;color:var(--t2)}
 .upp{padding:14px 14px 12px}
 .upp-head{display:flex;align-items:center;gap:11px}
 .upp-logo{flex:none;line-height:0}
-.upp-logo svg{border-radius:9px;box-shadow:0 8px 18px -8px color-mix(in oklab,var(--acc) 60%,transparent)}
+.upp-logo :is(svg,img){border-radius:9px;box-shadow:0 8px 18px -8px color-mix(in oklab,var(--acc) 60%,transparent)}
 .upp-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .upp-t b{font-size:calc(var(--fs) + 2.5px);font-weight:650;color:var(--t1);letter-spacing:-.01em}
 .upp-t small{color:var(--t3);font-size:calc(var(--fs) - 1px)}
@@ -1616,7 +1623,7 @@ button.trp-row .i{width:15px;height:15px;color:var(--t2)}
    Цвета панель берёт со страницы Google (ai_look в app.js): фон и текст — её, поля и
    карточки — цвет её поля ввода, рамки — его рамка. Пока их нет — свои. Текст — тоже
    Google: тему он меняет только с новой страницей, и до неё фон может быть тёмным
-   при светлой теме Axiom. */
+   при светлой теме Lisa. */
 .ai.tint{--s1:var(--ai-bg);--pg:var(--ai-bg);
   --t1:var(--ai-text);--t2:color-mix(in srgb,var(--ai-text) 72%,var(--ai-bg));--t3:color-mix(in srgb,var(--ai-text) 52%,var(--ai-bg));
   --bg:var(--ai-field,color-mix(in srgb,var(--ai-bg),var(--t1) 10%));

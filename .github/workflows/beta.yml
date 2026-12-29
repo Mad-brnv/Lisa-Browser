@@ -93,9 +93,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/axiom.exe dist/Axiom-windows-x64.exe
+          Copy-Item target/release/lisa.exe dist/Lisa-windows-x64.exe
           # Номер в exe — тот, что будет в VERSION: иначе обновление ходило бы по кругу.
-          $v = (Get-Item dist/Axiom-windows-x64.exe).VersionInfo
+          $v = (Get-Item dist/Lisa-windows-x64.exe).VersionInfo
           Write-Host "Версия файла: $($v.FileVersion) / $($v.FileMajorPart).$($v.FileMinorPart).$($v.FileBuildPart).$($v.FilePrivatePart)"
           if ($v.FileVersion -ne '${{ needs.plan.outputs.version }}') { throw "в exe версия $($v.FileVersion)" }
           if ($v.FilePrivatePart -ne [int]'${{ needs.plan.outputs.n }}') { throw "в exe номер сборки $($v.FilePrivatePart)" }
@@ -104,87 +104,12 @@ jobs:
           name: beta-windows
           path: dist/*
 
-  linux:
-    # Та же база, что у выпуска: бинарник запускается и на Ubuntu 22.04+, и на Arch.
-    needs: plan
-    if: needs.plan.outputs.build == 'true'
-    runs-on: ubuntu-22.04
-    env:
-      AXIOM_BETA_BUILD: ${{ needs.plan.outputs.n }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ needs.plan.outputs.sha }}
-      - name: Зависимости
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev pkg-config build-essential
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - run: cargo build --release --locked
-      - name: Архив
-        run: |
-          mkdir -p dist stage/axiom
-          install -Dm755 target/release/axiom stage/axiom/axiom-browser
-          install -Dm644 packaging/linux/axiom-browser.desktop stage/axiom/axiom-browser.desktop
-          install -Dm644 assets/logo.svg stage/axiom/icons/axiom-browser.svg
-          cp assets/linux/*.png stage/axiom/icons/
-          cp README.md LICENSE stage/axiom/
-          tar -C stage -czf dist/axiom-linux-x86_64.tar.gz axiom
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: beta-linux
-          path: dist/*
 
-  arch:
-    # Пакет axiom-browser-bin из того же PKGBUILD, что в AUR, но с архивом этой сборки:
-    # у тестера он встаёт поверх пакета из AUR, без вопросов о конфликтах.
-    needs: [plan, linux]
-    runs-on: ubuntu-latest
-    container: archlinux:base-devel
-    env:
-      PKGVER: ${{ needs.plan.outputs.pkgver }}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ needs.plan.outputs.sha }}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: beta-linux
-          path: dist
-      - name: makepkg
-        shell: bash
-        run: |
-          AUR="$GITHUB_WORKSPACE/packaging/aur/axiom-browser-bin"
-          SUM=$(sha256sum dist/axiom-linux-x86_64.tar.gz | cut -d' ' -f1)
-          sed -i -e "s/^pkgver=.*/pkgver=$PKGVER/" -e "s/^pkgrel=.*/pkgrel=1/" \
-            -e "s/^sha256sums=.*/sha256sums=('$SUM')/" "$AUR/PKGBUILD"
-          grep -E '^(pkgver|pkgrel|sha256sums)=' "$AUR/PKGBUILD"
-          # Архив под именем из source=(): makepkg найдёт его рядом с PKGBUILD и не станет качать.
-          cp dist/axiom-linux-x86_64.tar.gz "$AUR/axiom-browser-bin-$PKGVER.tar.gz"
-          useradd -m builder
-          chown -R builder "$GITHUB_WORKSPACE"
-          # Сборка — только перекладка файлов, зависимости для неё не нужны.
-          sudo -u builder -H bash -c "cd '$AUR' && makepkg --nodeps --noconfirm -f"
-          mkdir -p out
-          cp "$AUR"/axiom-browser-bin-"$PKGVER"-1-x86_64.pkg.tar.zst out/axiom-browser-bin-x86_64.pkg.tar.zst
-      - name: Ставится и запускается
-        shell: bash
-        run: |
-          pacman -Syu --noconfirm
-          pacman -U --noconfirm out/axiom-browser-bin-x86_64.pkg.tar.zst
-          pacman -Qi axiom-browser-bin | grep -E "^(Name|Version)"
-          test -x /usr/bin/axiom-browser
-          if ldd /usr/bin/axiom-browser | grep "not found"; then exit 1; fi
-          # Обновление с выпуска: pacman считает бета-версию новее него.
-          test "$(vercmp "$PKGVER" "$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)")" = 1
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: beta-arch
-          path: out/*
+
+
 
   publish:
-    needs: [plan, windows, linux, arch]
+    needs: [plan, windows]
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -205,7 +130,7 @@ jobs:
       - name: Файлы сборки
         run: |
           cd dist
-          sha256sum Axiom-windows-x64.exe axiom-linux-x86_64.tar.gz axiom-browser-bin-x86_64.pkg.tar.zst > SHA256SUMS.txt
+          sha256sum Lisa-windows-x64.exe > SHA256SUMS.txt
           printf '%s\n%s\n' "$VERSION" "$SHA" > VERSION
           cat SHA256SUMS.txt VERSION
           cd ..
@@ -224,11 +149,11 @@ jobs:
       - name: Открытая бета на GitHub
         run: |
           {
-            echo "**Axiom $VERSION** · Открытое тестирование для Windows и Arch Linux."
+            echo "**Lisa $VERSION** · Открытое тестирование для Windows."
             echo
-            echo "Скачайте [Axiom для Windows](https://github.com/$GITHUB_REPOSITORY/releases/download/beta/Axiom-windows-x64.exe) или установите [по инструкции](https://github.com/$GITHUB_REPOSITORY#бета-версии). Заявка и ключ не нужны."
+            echo "Скачайте [Lisa для Windows](https://github.com/$GITHUB_REPOSITORY/releases/download/beta/Lisa-windows-x64.exe). Заявка и ключ не нужны."
             echo
-            echo "В тестовой версии возможны ошибки. Чтобы получать только обычные обновления, выключите «Бета-версии» в настройках системы Axiom."
+            echo "В тестовой версии возможны ошибки. Чтобы получать только обычные обновления, выключите «Бета-версии» в настройках системы Lisa."
           } > notes.md
           if ! gh release view beta --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create beta --repo "$GITHUB_REPOSITORY" --target "$SHA" --prerelease --latest=false \
@@ -239,12 +164,11 @@ jobs:
           # Сначала файлы, потом суммы, последним VERSION: кто прочитал новый номер,
           # найдёт и новые файлы.
           gh release upload beta --repo "$GITHUB_REPOSITORY" --clobber \
-            dist/Axiom-windows-x64.exe dist/axiom-linux-x86_64.tar.gz dist/axiom-browser-bin-x86_64.pkg.tar.zst \
-            dist/NOTES.txt
+            dist/Lisa-windows-x64.exe dist/NOTES.txt
           gh release upload beta --repo "$GITHUB_REPOSITORY" --clobber dist/SHA256SUMS.txt
           gh release upload beta --repo "$GITHUB_REPOSITORY" --clobber dist/VERSION
           gh release edit beta --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
-            --title "Открытая бета Axiom $VERSION" --notes-file notes.md
+            --title "Открытая бета Lisa $VERSION" --notes-file notes.md
           if gh release view beta --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq CLOSED; then
             gh release delete-asset beta CLOSED --repo "$GITHUB_REPOSITORY" --yes
           fi
@@ -257,7 +181,7 @@ jobs:
           fi
           # Тем же порядком: файлы, суммы, последним VERSION — копия, прочитавшая
           # новый номер, найдёт и новые файлы.
-          for f in Axiom-windows-x64.exe axiom-linux-x86_64.tar.gz axiom-browser-bin-x86_64.pkg.tar.zst NOTES.txt SHA256SUMS.txt VERSION; do
+          for f in Lisa-windows-x64.exe NOTES.txt SHA256SUMS.txt VERSION; do
             curl -fsS --retry 3 --max-time 900 -T "dist/$f" -H "Authorization: Bearer $UPLOAD_KEY" \
               -H "Content-Type: application/octet-stream" "$STATS_URL/bu/$f"
             echo "залит $f"

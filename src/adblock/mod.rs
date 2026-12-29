@@ -11,10 +11,8 @@
 //! берёт у браузера сама, скриптом `cosmetic.js`: правила своего сайта — сразу
 //! при создании документа, общие правила — только для классов и id, которые на ней
 //! есть (так делает Brave: весь общий список в каждом фрейме — мегабайты памяти).
-//! Linux (WebKitGTK, `linux.rs`): правила переводятся в формат блокировщиков Safari,
-//! WebKit один раз компилирует их в профиль и сам применяет к запросам и элементам.
 //!
-//! Списки — встроенный набор и свежие копии, которые Axiom скачивает раз в 4 дня
+//! Списки — встроенный набор и свежие копии, которые Lisa скачивает раз в 4 дня
 //! (`lists.rs`; выключается в настройках, см. PRIVACY.md). Движок собирается в фоне:
 //! запуск его не ждёт, а пока его нет, запросы идут как шли.
 //!
@@ -22,8 +20,6 @@
 //! и не скрывается, в том числе в его фреймах.
 
 pub mod domain;
-#[cfg(target_os = "linux")]
-mod linux;
 mod lists;
 #[cfg(windows)]
 mod windows;
@@ -50,7 +46,7 @@ const RETRY: Duration = Duration::from_secs(60 * 60);
 /// Первая проверка списков — не сразу при запуске: сначала открываются вкладки.
 const FIRST_CHECK: Duration = Duration::from_secs(20);
 
-/// Скрипт страницы: косметика на Windows. На Linux элементы скрывает сам WebKit.
+/// Скрипт страницы: косметика на Windows.
 #[cfg(windows)]
 pub const PAGE_SCRIPT: &str = include_str!("cosmetic.js");
 #[cfg(not(windows))]
@@ -68,18 +64,12 @@ pub struct Prefs {
 
 /// Что приходит в главный цикл.
 pub enum Event {
-    /// Списки прочитаны, движок (Windows) или правила для WebKit (Linux) готовы.
+    /// Списки прочитаны, движок (Windows) готовы.
     Built(Box<Built>),
     /// Проверка списков закончилась: какие скачаны заново, или почему не вышло.
     Checked(Result<Vec<&'static str>, String>),
     /// Во вкладках что-то заблокировано: счётчик в интерфейсе устарел.
     Counted,
-    /// Linux: WebKit скомпилировал правила (или не смог).
-    #[cfg(target_os = "linux")]
-    Compiled(Result<(), String>),
-    /// Linux: готовых правил в профиле не оказалось — собрать заново.
-    #[cfg(target_os = "linux")]
-    Stale,
 }
 
 impl fmt::Debug for Event {
@@ -88,10 +78,6 @@ impl fmt::Debug for Event {
             Self::Built(built) => write!(f, "Built({:?})", built.lists),
             Self::Checked(result) => write!(f, "Checked({result:?})"),
             Self::Counted => write!(f, "Counted"),
-            #[cfg(target_os = "linux")]
-            Self::Compiled(result) => write!(f, "Compiled({result:?})"),
-            #[cfg(target_os = "linux")]
-            Self::Stale => write!(f, "Stale"),
         }
     }
 }
@@ -100,8 +86,6 @@ pub struct Built {
     lists: Vec<ListInfo>,
     #[cfg(windows)]
     engine: std::sync::Arc<adblock::Engine>,
-    #[cfg(target_os = "linux")]
-    rules: linux::Rules,
     took: Duration,
 }
 
@@ -229,9 +213,7 @@ pub fn forget(tab: TabId) {
 pub fn install(webview: &wry::WebView, tab: TabId) {
     #[cfg(windows)]
     windows::install(webview, tab);
-    #[cfg(target_os = "linux")]
-    linux::install(webview, tab);
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(windows))]
     let _ = (webview, tab);
 }
 
@@ -265,22 +247,6 @@ impl Manager {
             h.sites = prefs.sites.clone();
             h.total = saved.total;
             h.events = Some(events.clone());
-        });
-        #[cfg(target_os = "linux")]
-        linux::prepare(&dir);
-        let mut manager = Self {
-            dir,
-            events,
-            updates: prefs.updates,
-            saved,
-            dirty: false,
-            lists: Vec::new(),
-            building: false,
-            rebuild: false,
-            checking: false,
-            not_before: Instant::now() + FIRST_CHECK,
-            error: None,
-        };
         // Выключена — ни движка, ни списков в памяти: соберутся, когда включат.
         if prefs.enabled {
             manager.load();

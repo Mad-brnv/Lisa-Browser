@@ -1,5 +1,5 @@
 //! Пароли прямо из профиля браузера на Chromium (Chrome, Edge, Brave, Opera, Vivaldi,
-//! Chromium) и из прежних версий Axiom, которые сохраняли пароли средствами WebView2.
+//! Chromium) и из прежних версий Lisa, которые сохраняли пароли средствами WebView2.
 //!
 //! Chromium шифрует каждый пароль AES-256-GCM ключом из файла `Local State`, а сам
 //! ключ — DPAPI учётной записи Windows (пароли `v10`): его открывает любая программа
@@ -26,7 +26,7 @@ use crate::storage::import::{self, Browser};
 /// Откуда переносить пароли.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
-    /// Пароли, которые прежние версии Axiom сохраняли в профиле WebView2.
+    /// Пароли, которые прежние версии Lisa сохраняли в профиле WebView2.
     Axiom,
     Browser(Browser),
 }
@@ -50,7 +50,7 @@ pub struct SourceInfo {
     pub name: &'static str,
     /// Для фраз «из …».
     pub from: &'static str,
-    /// Сколько паролей Axiom прочитает сам; 0 — только файлом из браузера.
+    /// Сколько паролей Lisa прочитает сам; 0 — только файлом из браузера.
     pub direct: usize,
     /// Сколько паролей браузер защитил своим ключом: их переносят файлом.
     pub locked: usize,
@@ -79,7 +79,7 @@ struct Counted {
     fresh: usize,
 }
 
-/// Браузеры этого компьютера и прежний Axiom, если он сохранял пароли. `saved` —
+/// Браузеры этого компьютера и прежний Lisa, если он сохранял пароли. `saved` —
 /// сайты и логины, которые уже есть в хранилище. Пароли здесь не расшифровываются —
 /// только считаются.
 pub fn sources(profile_root: &Path, saved: &HashSet<(String, String)>) -> Vec<SourceInfo> {
@@ -89,8 +89,8 @@ pub fn sources(profile_root: &Path, saved: &HashSet<(String, String)>) -> Vec<So
     {
         list.push(SourceInfo {
             id: "axiom".into(),
-            name: "Axiom",
-            from: "прежних версий Axiom",
+            name: "Lisa",
+            from: "прежних версий Lisa",
             direct: counted.direct,
             locked: counted.locked,
             fresh: counted.fresh,
@@ -122,7 +122,7 @@ pub(super) fn read(source: Source, profile_root: &Path) -> Result<Read> {
         Source::Browser(browser) => (
             import::chromium_root(browser).ok_or_else(|| {
                 anyhow!(
-                    "Пароли {} Axiom сам не читает — перенесите их файлом CSV",
+                    "Пароли {} Lisa сам не читает — перенесите их файлом CSV",
                     browser.from()
                 )
             })?,
@@ -132,13 +132,13 @@ pub(super) fn read(source: Source, profile_root: &Path) -> Result<Read> {
     read_root(&root, own)
 }
 
-/// Профиль WebView2 вкладок прежних версий Axiom.
+/// Профиль WebView2 вкладок прежних версий Lisa.
 fn axiom_root(profile_root: &Path) -> PathBuf {
     profile_root.join("webview").join("EBWebView")
 }
 
 /// Папки профилей с базами паролей. У старой Opera профиль — сама папка данных.
-/// `own` — профиль WebView2 Axiom: только профиль вкладок `Default`.
+/// `own` — профиль WebView2 Lisa: только профиль вкладок `Default`.
 fn profiles(root: &Path, own: bool) -> Vec<PathBuf> {
     let has_logins = |dir: &Path| LOGIN_FILES.iter().any(|file| dir.join(file).is_file());
     if own {
@@ -586,7 +586,7 @@ mod tests {
         );
         // v20 и испорченный v10 — только у браузера.
         assert_eq!(read.locked, 2);
-        // Профиль Axiom — только `Default`.
+        // Профиль Lisa — только `Default`.
         assert_eq!(count(root.path(), true, &none), None);
     }
 }

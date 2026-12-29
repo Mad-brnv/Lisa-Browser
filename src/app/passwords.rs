@@ -1406,7 +1406,7 @@ impl App {
             crate::system::dialog::Pick::SaveCsv,
             "Куда сохранить пароли",
             crate::downloads::folder().as_deref(),
-            Some("Пароли Axiom.csv"),
+            Some("Пароли Lisa.csv"),
         );
         let Some(path) = picked else {
             self.password_cancelled(request);
@@ -1430,7 +1430,7 @@ impl App {
         });
     }
 
-    /// «Удалить файл» после импорта: только тот CSV, из которого Axiom сам только что
+    /// «Удалить файл» после импорта: только тот CSV, из которого Lisa сам только что
     /// перенёс пароли, — без корзины: там пароли остались бы открытыми.
     pub(super) fn password_import_delete(&mut self) {
         let Some(path) = self.passwords.last_import.take() else {
@@ -1450,7 +1450,7 @@ impl App {
         });
     }
 
-    /// «Показать в папке» у итога экспорта: только файл, который выгрузил сам Axiom.
+    /// «Показать в папке» у итога экспорта: только файл, который выгрузил сам Lisa.
     pub(super) fn password_export_show(&self) {
         let Some(path) = &self.passwords.last_export else {
             return;
@@ -1462,7 +1462,7 @@ impl App {
         }
     }
 
-    /// Пароли, которые сохранял движок WebView2 прежних версий Axiom, — после переноса
+    /// Пароли, которые сохранял движок WebView2 прежних версий Lisa, — после переноса
     /// в хранилище. Только пароли: куки, история и остальное остаются.
     pub(super) fn password_engine_clear(&self) {
         let webview = self

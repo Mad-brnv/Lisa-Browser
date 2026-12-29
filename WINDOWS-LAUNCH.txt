@@ -1,0 +1,17 @@
+Lisa Browser — Windows development launchers
+
+First launch / after changing Rust source:
+  Double-click run-dev-hidden.vbs
+  It builds target\debug\lisa.exe, then starts Lisa without a console window.
+  Build output is written to run-dev-build.log.
+
+Fast subsequent launch (after a successful build):
+  Double-click run-lisa.vbs
+  It starts the already-built Lisa immediately, without rebuilding.
+
+You can still run .\run-dev.ps1 from an existing PowerShell window. That
+PowerShell window is the caller and will remain open by design; close it after
+Lisa starts. The Lisa process itself is now a GUI-subsystem application.
+
+Development profile: %LOCALAPPDATA%\LisaBrowser-Dev
+This profile is isolated from the installed Axiom/Lisa profile.

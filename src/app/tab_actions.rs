@@ -265,7 +265,7 @@ impl App {
             }
             Heard::Same => {}
         }
-        // Звук выводит процесс WebView2: в микшере Windows он должен зваться Axiom.
+        // Звук выводит процесс WebView2: в микшере Windows он должен зваться Lisa.
         #[cfg(windows)]
         if playing {
             crate::system::mixer::label_soon();

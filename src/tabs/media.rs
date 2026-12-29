@@ -75,6 +75,126 @@ pub const SCRIPT: &str = r#"(() => {
   // Видео, которое стоит показывать в островке: настоящее и не крошечное (не превью и не реклама в углу).
   const big = (m) => !!m && m.tagName === 'VIDEO' && m.videoWidth > 0 && m.clientWidth >= 200
     && m.clientHeight >= 112;
+
+  // Кнопка PiP появляется поверх видео, когда пользователь подводит к нему мышь.
+  // Отдельный shadow root защищает оформление от CSS сайта; запрос PiP вызывается
+  // непосредственно из click-обработчика, чтобы браузер видел жест пользователя.
+  let pipHost = null;
+  let pipButton = null;
+  let pipTarget = null;
+  let pipHideTimer = 0;
+  let pipFrame = 0;
+  let pipX = 0;
+  let pipY = 0;
+  function makePipButton() {
+    if (pipHost) return;
+    const host = D.createElement('div');
+    host.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;pointer-events:none;isolation:isolate;';
+    const shadow = host.attachShadow({ mode: 'closed' });
+    const style = D.createElement('style');
+    style.textContent = `
+      button{position:absolute;z-index:1;display:flex;align-items:center;gap:7px;left:0;top:0;transform:translate(-50%,0);padding:8px 13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(20,20,24,.9);color:#fff;box-shadow:0 3px 18px rgba(0,0,0,.35);font:600 12px/1.2 system-ui,Segoe UI,sans-serif;white-space:nowrap;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease,transform .14s ease;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+      button.show{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+      button:hover{background:rgba(43,43,51,.96);border-color:rgba(255,255,255,.36)}
+      button:active{transform:translate(-50%,1px) scale(.97)}
+      svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    `;
+    const button = D.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Открыть видео в плавающем окне');
+    button.title = 'Картинка в картинке';
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M13 12h6v5h-6z"/><path d="M6 8h5"/></svg><span>Открыть в окне</span>';
+    button.addEventListener('pointerenter', () => clearTimeout(pipHideTimer));
+    button.addEventListener('pointerleave', schedulePipHide);
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const video = pipTarget;
+      if (video && video.isConnected && big(video)) {
+        const result = quiet(() => {
+          if (typeof video.requestPictureInPicture === 'function') {
+            return video.requestPictureInPicture();
+          }
+          if (typeof video.webkitSetPresentationMode === 'function') {
+            video.webkitSetPresentationMode('picture-in-picture');
+            return null;
+          }
+          return null;
+        });
+        if (result && typeof result.catch === 'function') result.catch(() => {});
+      }
+      hidePipButton();
+    });
+    shadow.append(style, button);
+    D.documentElement.append(host);
+    pipHost = host;
+    pipButton = button;
+  }
+  function positionPipButton(video) {
+    if (!pipButton || !video?.isConnected) return;
+    const rect = video.getBoundingClientRect();
+    const x = Math.max(72, Math.min(W.innerWidth - 72, rect.left + rect.width / 2));
+    const y = Math.max(8, rect.top + 8); // Верхняя центральная позиция прямо поверх видео.
+    pipButton.style.left = `${Math.round(x)}px`;
+    pipButton.style.top = `${Math.round(y)}px`;
+  }
+  function showPipButton(video) {
+    if (D.pictureInPictureElement || !big(video) || video.hasAttribute(MARK)) return;
+    makePipButton();
+    if (!pipButton) return;
+    clearTimeout(pipHideTimer);
+    pipTarget = video;
+    positionPipButton(video);
+    pipButton.classList.add('show');
+  }
+  function hidePipButton() {
+    clearTimeout(pipHideTimer);
+    pipTarget = null;
+    pipButton?.classList.remove('show');
+  }
+  function schedulePipHide() {
+    clearTimeout(pipHideTimer);
+    pipHideTimer = later(hidePipButton, 180);
+  }
+  function videoAt(x, y) {
+    // YouTube and many other players put their own controls/overlays above <video>,
+    // so elementsFromPoint() often returns a DIV instead of the actual video.
+    // Use visible video rectangles and a small hover margin instead.
+    const videos = quiet(() => Array.from(D.querySelectorAll('video'))) || [];
+    const candidates = [];
+    for (const video of videos) {
+      if (!big(video) || video.hasAttribute(MARK)) continue;
+      const rect = quiet(() => video.getBoundingClientRect());
+      if (!rect || rect.width < 200 || rect.height < 112) continue;
+      const style = quiet(() => W.getComputedStyle(video));
+      if (style && (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0)) continue;
+      const margin = 14;
+      if (x < rect.left - margin || x > rect.right + margin
+          || y < rect.top - margin || y > rect.bottom + margin) continue;
+      candidates.push({ video, area: rect.width * rect.height });
+    }
+    candidates.sort((a, b) => b.area - a.area);
+    return candidates[0]?.video || null;
+  }
+  D.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    if (pipHost && event.composedPath().includes(pipHost)) { clearTimeout(pipHideTimer); return; }
+    pipX = event.clientX;
+    pipY = event.clientY;
+    if (pipFrame) return;
+    pipFrame = raf(() => {
+      pipFrame = 0;
+      if (D.pictureInPictureElement) { schedulePipHide(); return; }
+      const video = videoAt(pipX, pipY);
+      if (video) showPipButton(video); else if (pipTarget) schedulePipHide();
+    });
+  }, true);
+  D.addEventListener('pointerleave', schedulePipHide, true);
+  W.addEventListener('blur', hidePipButton);
+  W.addEventListener('resize', () => { if (pipTarget) positionPipButton(pipTarget); });
+  W.addEventListener('scroll', () => { if (pipTarget) positionPipButton(pipTarget); }, true);
+  D.addEventListener('enterpictureinpicture', hidePipButton, true);
+
   const press = (name) => {
     const h = handlers.get(name);
     if (!h) return false;
@@ -324,6 +444,121 @@ pub const SCRIPT: &str = r#"(() => {
 
 /// Скрипт для вкладок: на всех платформах (на Linux тоже: что играет, кнопки и видео
 /// внутри островка, см. `tabs::mini`).
+/// PiP-кнопка для встроенных плееров в iframe (включая cross-origin).
+/// Wry/WebView2 выполняет этот скрипт во всех фреймах; главный фрейм сразу выходит,
+/// чтобы не дублировать основную кнопку из [`SCRIPT`].
+pub const FRAME_PIP_SCRIPT: &str = r#"(() => {
+  const W = window, D = document;
+  // Этот скрипт нужен только внутри iframe: главный документ обслуживает SCRIPT.
+  if (W === W.top) return;
+  const quiet = (f) => { try { return f(); } catch {} };
+  let host = null, button = null, target = null, hideTimer = 0, frame = 0, px = 0, py = 0;
+  const later = W.setTimeout.bind(W), raf = W.requestAnimationFrame.bind(W);
+  function hide() {
+    clearTimeout(hideTimer);
+    target = null;
+    if (button) button.classList.remove('show');
+  }
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hideTimer = later(hide, 240);
+  }
+  function ensure() {
+    if (host || !D.documentElement) return;
+    host = D.createElement('div');
+    host.setAttribute('data-lisa-pip-overlay', '');
+    host.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483647;pointer-events:none;isolation:isolate;';
+    const shadow = host.attachShadow({ mode: 'closed' });
+    const style = D.createElement('style');
+    style.textContent = `
+      button{position:absolute;z-index:1;display:flex;align-items:center;gap:7px;left:0;top:0;transform:translate(-50%,0);padding:8px 13px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(20,20,24,.94);color:#fff;box-shadow:0 3px 18px rgba(0,0,0,.48);font:600 12px/1.2 system-ui,Segoe UI,sans-serif;white-space:nowrap;cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .14s ease;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+      button.show{opacity:1;visibility:visible;pointer-events:auto}
+      button:hover{background:rgba(43,43,51,.98);border-color:rgba(255,255,255,.4)}
+      button:active{transform:translate(-50%,1px) scale(.98)}
+      svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    `;
+    button = D.createElement('button');
+    button.type = 'button';
+    button.title = 'Открыть видео в плавающем окне';
+    button.setAttribute('aria-label', 'Открыть видео в плавающем окне');
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M13 12h6v5h-6z"/><path d="M6 8h5"/></svg><span>Открыть в окне</span>';
+    button.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+    button.addEventListener('pointerleave', scheduleHide);
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const video = target;
+      if (video && video.isConnected) {
+        // Вызов остаётся непосредственно внутри клика — WebView2 требует user gesture.
+        const result = quiet(() => {
+          if (typeof video.requestPictureInPicture === 'function') return video.requestPictureInPicture();
+          if (typeof video.webkitSetPresentationMode === 'function') {
+            video.webkitSetPresentationMode('picture-in-picture');
+            return null;
+          }
+          throw new Error('PiP API недоступен для этого плеера');
+        });
+        if (result && typeof result.catch === 'function') result.catch(() => {});
+      }
+      hide();
+    });
+    shadow.append(style, button);
+    D.documentElement.append(host);
+  }
+  function videoAt(x, y) {
+    // Элементы управления плеера часто лежат поверх <video>; проверяем видимые
+    // прямоугольники всех видео, а не event.target.
+    const videos = quiet(() => Array.from(D.querySelectorAll('video'))) || [];
+    let best = null, bestArea = 0;
+    for (const video of videos) {
+      if (!video.isConnected || video.videoWidth <= 0) continue;
+      const rect = quiet(() => video.getBoundingClientRect());
+      if (!rect || rect.width < 120 || rect.height < 68) continue;
+      const style = quiet(() => W.getComputedStyle(video));
+      if (style && (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0)) continue;
+      const margin = 16;
+      if (x < rect.left - margin || x > rect.right + margin || y < rect.top - margin || y > rect.bottom + margin) continue;
+      const area = rect.width * rect.height;
+      if (area > bestArea) { best = video; bestArea = area; }
+    }
+    return best;
+  }
+  function show(video) {
+    ensure();
+    if (!button) return;
+    clearTimeout(hideTimer);
+    target = video;
+    const rect = video.getBoundingClientRect();
+    // Кнопка ровно по центру верхней кромки видео.
+    button.style.left = `${Math.round(rect.left + rect.width / 2)}px`;
+    button.style.top = `${Math.round(Math.max(4, rect.top + 8))}px`;
+    button.classList.add('show');
+  }
+  function trackPointer(event) {
+    if (event.pointerType === 'touch') return;
+    if (host && event.composedPath && event.composedPath().includes(host)) {
+      clearTimeout(hideTimer);
+      return;
+    }
+    px = event.clientX;
+    py = event.clientY;
+    if (frame) return;
+    frame = raf(() => {
+      frame = 0;
+      const video = videoAt(px, py);
+      if (video) show(video); else if (target) scheduleHide();
+    });
+  }
+  // Слушаем на window в capture-фазе: некоторые iframe-плееры перехватывают события
+  // на собственных слоях, и обработчик на document может их не получить.
+  W.addEventListener('pointermove', trackPointer, true);
+  W.addEventListener('mousemove', trackPointer, true);
+  W.addEventListener('pointerleave', scheduleHide, true);
+  W.addEventListener('blur', hide);
+  W.addEventListener('resize', () => { if (target) show(target); });
+  W.addEventListener('scroll', () => { if (target) show(target); }, true);
+})();"#;
+
 pub const PAGE_SCRIPT: &str = SCRIPT;
 
 /// Спросить страницу, что играет (ответ — [`Info::parse`]).
@@ -496,6 +731,18 @@ mod tests {
         assert!(info.art.is_empty());
         let http = Info::parse(r#"{"art":"http://x/a.jpg"}"#);
         assert_eq!(http.map(|i| i.art.is_empty()), Some(true));
+    }
+
+    #[test]
+    fn pip_button_is_injected_into_embedded_player_frames() {
+        assert!(FRAME_PIP_SCRIPT.contains("if (W === W.top) return;"));
+        assert!(FRAME_PIP_SCRIPT.contains("querySelectorAll('video')"));
+        assert!(FRAME_PIP_SCRIPT.contains("getBoundingClientRect()"));
+        assert!(FRAME_PIP_SCRIPT.contains("requestPictureInPicture"));
+        assert!(FRAME_PIP_SCRIPT.contains("data-lisa-pip-overlay"));
+        assert!(FRAME_PIP_SCRIPT.contains("W.addEventListener('pointermove'"));
+        assert!(FRAME_PIP_SCRIPT.contains("Открыть в окне"));
+        assert!(SCRIPT.contains("function showPipButton"));
     }
 
     #[test]

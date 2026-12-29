@@ -2,7 +2,7 @@
 //! другие не-веб схемы, для которых в системе есть программа.
 //!
 //! Сайт открывает приложение только по клику и только после «Открыть» в окошке
-//! Axiom (или сразу, если для этого сайта и схемы выбрали «Всегда разрешать»
+//! Lisa (или сразу, если для этого сайта и схемы выбрали «Всегда разрешать»
 //! и на странице только что был настоящий клик, см. [`INPUT_PROBE`]).
 //! «Всегда разрешать» — только если движок сам назвал, кто просит (`InitiatingOrigin`,
 //! фрейм нового окна): иначе просить мог чужой фрейм на странице, и на WebKitGTK
@@ -78,6 +78,7 @@ const NEVER: &[&str] = &[
     "blob",
     "data",
     "view-source",
+    "lisa",
     "axiom",
     "chrome",
     "chrome-extension",
@@ -145,7 +146,7 @@ pub struct Request {
 ///
 /// Флагу жеста от движка одному не верим: его нет на WebKitGTK и старом WebView2,
 /// а у WebView2 он держится секунд пять после любого действия пользователя.
-/// Скрипты самого Axiom жеста больше не дают (см. `script`), но «Всегда разрешать»
+/// Скрипты самого Lisa жеста больше не дают (см. `script`), но «Всегда разрешать»
 /// открывает программу без вопроса — только после настоящего клика в самой странице.
 pub const INPUT_PROBE: &str =
     "typeof window.__axiomInputAgo === 'function' ? window.__axiomInputAgo() : -1";
@@ -357,7 +358,7 @@ pub fn install(webview: &WebView, tab: TabId, events: EventLoopProxy<UserEvent>)
         let (mut uri, mut origin, mut user) = (PWSTR::null(), PWSTR::null(), BOOL::default());
         // SAFETY: args — живой COM-объект события, указатели на локальные переменные.
         unsafe {
-            // Окно и запуск WebView2 — никогда: решает Axiom.
+            // Окно и запуск WebView2 — никогда: решает Lisa.
             args.SetCancel(true)?;
             args.Uri(&mut uri)?;
             args.InitiatingOrigin(&mut origin)?;
@@ -702,7 +703,7 @@ mod tests {
             "javascript:alert(1)",
             "vbscript:msgbox(1)",
             "http://example.com/",
-            "axiom://newtab",
+            "lisa://newtab",
             "C:\\Windows\\System32\\calc.exe",
             "не ссылка",
         ] {

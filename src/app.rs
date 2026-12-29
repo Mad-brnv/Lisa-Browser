@@ -177,7 +177,7 @@ pub struct App {
     #[cfg(windows)]
     host_win: WinId,
     context: WebContext,
-    /// Окна браузера; пустым список не бывает: последнее окно закрывает Axiom.
+    /// Окна браузера; пустым список не бывает: последнее окно закрывает Lisa.
     wins: Vec<Win>,
     /// Окно, ради которого обрабатывается событие: откуда пришла команда интерфейса,
     /// чья вкладка прислала событие. Ему — ответы, сообщения и новые вкладки.
@@ -211,7 +211,7 @@ pub struct App {
     closed: bool,
     /// Закрыли последнюю вкладку: окно закрывается так же, как кнопкой ×.
     quit: bool,
-    /// Окно закрывается, чтобы Axiom запустился заново (поставили WARP).
+    /// Окно закрывается, чтобы Lisa запустился заново (поставили WARP).
     restart: bool,
     /// Когда открылось окно: движок, умерший сразу после запуска, не перезапускаем по кругу.
     started: Instant,
@@ -251,7 +251,7 @@ impl App {
         let mut settings = Settings::load(&paths);
         downloads::set_folder(&settings.download_dir);
         crate::reports::set_auto(settings.crash_reports);
-        // Статистика — только после приветствия, где человек видит, что Axiom отправляет
+        // Статистика — только после приветствия, где человек видит, что Lisa отправляет
         // и где это выключить. Заодно неподписанный exe не стучится на сервер в первые
         // секунды первого запуска — так ведут себя трояны, и так его видят антивирусы.
         crate::stats::set_enabled(settings.usage_stats && settings.onboarded);
@@ -263,7 +263,7 @@ impl App {
         crate::reports::on_engine_lost(events.clone());
         let mut updater = Updater::new();
         updater.set_updated_from(updated_from);
-        // Пакет обновили apt или pacman — Axiom узнаёт об этом по записи в профиле.
+        // Пакет обновили apt или pacman — Lisa узнаёт об этом по записи в профиле.
         let just_updated = just_updated || updated_from.is_some();
         updater.set_beta(settings.beta_channel(crate::update::Version::current().is_beta()));
         crate::stats::set_beta(updater.beta());
@@ -276,7 +276,7 @@ impl App {
         let zoom = zoom::State::load(&paths);
         // Сессия — до первого окна: оно встаёт туда, где было в прошлый раз.
         // «Восстанавливать вкладки» выключено — только окно и закреплённые вкладки,
-        // но не после обновления, перезапуска самим Axiom и вылета: там вкладки ждут.
+        // но не после обновления, перезапуска самим Lisa и вылета: там вкладки ждут.
         let restore = settings.restore_tabs
             || just_updated
             || updated_from.is_some()
@@ -323,7 +323,7 @@ impl App {
         };
         #[cfg(target_os = "linux")]
         tab_webview::apply_theme_globally(ui_look.theme);
-        // Расширения из магазинов, поставленные прежней версией Axiom, — с нынешними
+        // Расширения из магазинов, поставленные прежней версией Lisa, — с нынешними
         // прослойками: движок прочтёт их фон, когда загрузит профиль вкладок. Движок
         // общий с интерфейсом и запускается вместе с ним — поэтому до интерфейса.
         #[cfg(windows)]
@@ -557,7 +557,7 @@ impl App {
             UserEvent::MadeDefault(result) => match result {
                 Ok(true) => {
                     self.send(&ToUi::Toast {
-                        text: "Axiom — браузер по умолчанию",
+                        text: "Lisa — браузер по умолчанию",
                     });
                     self.send(&ToUi::System {
                         status: system::status(),
@@ -709,7 +709,7 @@ impl App {
                 self.show_window();
                 if std::mem::take(&mut self.just_updated) {
                     let text = format!(
-                        "Axiom обновлён до версии {}",
+                        "Lisa обновлён до версии {}",
                         crate::update::current_string()
                     );
                     self.send(&ToUi::Toast { text: &text });
@@ -2354,8 +2354,8 @@ impl App {
             let file = path.is_absolute() && path.exists();
             // `mailto:`, `tg:` и другие ссылки на приложения — как набранные в адресной
             // строке: открываются программой (опасные схемы — нет), а не ищутся.
-            // Windows сама передаёт Axiom только веб-адреса и файлы, такие ссылки
-            // приходят от программы, которая запустила `axiom.exe` с ней.
+            // Windows сама передаёт Lisa только веб-адреса и файлы, такие ссылки
+            // приходят от программы, которая запустила `lisa.exe` с ней.
             if !file && self.open_typed_app(arg) {
                 continue;
             }
@@ -2515,9 +2515,9 @@ impl App {
             Reconf::Applied => {}
             Reconf::Restart => {
                 // Прокси движку дают только при запуске: окошко щита скажет
-                // «Перезапускаю Axiom», потом окно закроется и откроется снова.
+                // «Перезапускаю Lisa», потом окно закроется и откроется снова.
                 self.send(&ToUi::Toast {
-                    text: "Axiom перезапустится, чтобы подключить прокси",
+                    text: "Lisa перезапустится, чтобы подключить прокси",
                 });
                 self.restart_soon();
             }
@@ -2527,7 +2527,7 @@ impl App {
 
     /// Умер браузерный процесс WebView2 (отчёты №148, №195–201, №217, №225): окно и
     /// вкладки остались мёртвыми, а каждое обращение к ним — `0x8007139F`. Поднять
-    /// движок в том же процессе нельзя (окружение одно на весь запуск), поэтому Axiom
+    /// движок в том же процессе нельзя (окружение одно на весь запуск), поэтому Lisa
     /// закрывается как обычно — вкладки сохраняются — и запускается заново. Отчёт о
     /// падении успевает записаться: выход — после его паузы. Если движок умер в первые
     /// полминуты, по кругу не перезапускаемся — пусть человек увидит, что случилось.
@@ -2537,10 +2537,10 @@ impl App {
             return;
         }
         if self.started.elapsed() < TOO_SOON {
-            eprintln!("движок WebView2 умер сразу после запуска — Axiom не перезапускается");
+            eprintln!("движок WebView2 умер сразу после запуска — Lisa не перезапускается");
             return;
         }
-        eprintln!("движок WebView2 умер — Axiom перезапускается, вкладки сохранены");
+        eprintln!("движок WebView2 умер — Lisa перезапускается, вкладки сохранены");
         self.restart = true;
         let events = self.events.clone();
         std::thread::spawn(move || {
@@ -2549,7 +2549,7 @@ impl App {
         });
     }
 
-    /// Закрыть окно через полторы секунды и запустить Axiom заново.
+    /// Закрыть окно через полторы секунды и запустить Lisa заново.
     fn restart_soon(&mut self) {
         self.restart = true;
         let events = self.events.clone();
@@ -2576,7 +2576,7 @@ impl App {
                 self.send(&ToUi::Toast { text: &text });
             }
             Toggle::NeedsRestart => self.send(&ToUi::Toast {
-                text: "Прокси заработает после перезапуска Axiom",
+                text: "Прокси заработает после перезапуска Lisa",
             }),
             // Окошко кнопки само предложит поставить WARP.
             Toggle::NeedsSetup | Toggle::Same => {}
@@ -2598,7 +2598,7 @@ impl App {
             }
             After::Restart => {
                 // Движок запущен без релея — прокси ему на ходу не дать. Окошко кнопки
-                // успевает сказать «Перезапускаю Axiom», потом окно закрывается.
+                // успевает сказать «Перезапускаю Lisa», потом окно закрывается.
                 self.settings.proxy_on = true;
                 self.persist_settings();
                 self.restart_soon();
@@ -2623,7 +2623,7 @@ impl App {
         self.push_proxy();
     }
 
-    /// После выхода запустить Axiom заново (поставили WARP).
+    /// После выхода запустить Lisa заново (поставили WARP).
     pub fn wants_restart(&self) -> bool {
         self.restart
     }
@@ -3521,7 +3521,7 @@ impl App {
         }
     }
 
-    /// Сайты сразу получают тему Axiom через `prefers-color-scheme`.
+    /// Сайты сразу получают тему Lisa через `prefers-color-scheme`.
     fn apply_site_theme(&self) {
         let theme = self.settings.colors.theme();
         #[cfg(windows)]
@@ -3583,9 +3583,9 @@ fn build_window(
 ) -> Result<Window> {
     // Заголовок видят панель задач и Alt+Tab: окно инкогнито — и там.
     let title = if private {
-        "Axiom — инкогнито"
+        "Lisa — инкогнито"
     } else {
-        "Axiom"
+        "Lisa"
     };
     let icon = window_icon::load(window_icon::selected(settings));
     let builder = WindowBuilder::new()
@@ -3642,7 +3642,7 @@ fn build_ui(
     let ipc_events = events.clone();
     // Linux: интерфейсы всех окон — в одном окружении WebKitGTK, а протокол
     // регистрируется на окружение один раз.
-    let registered = cfg!(target_os = "linux") && context.is_custom_protocol_registered("axiom");
+    let registered = cfg!(target_os = "linux") && context.is_custom_protocol_registered("lisa");
     let builder = WebViewBuilder::new_with_web_context(context);
     // Только текущий бинарник с AXIOM_BETA_BUILD, независимо от подписки на обновления.
     let builder = if crate::update::Version::current().is_beta() {
@@ -3656,7 +3656,7 @@ fn build_ui(
     let builder = if registered {
         builder
     } else {
-        builder.with_custom_protocol("axiom".into(), |_id, request| ui::serve(&request))
+        builder.with_custom_protocol("lisa".into(), |_id, request| ui::serve(&request))
     };
     let builder = builder
         .with_url(ui::url_for(private))
@@ -3697,7 +3697,7 @@ fn build_ui(
 
 /// Создать webview первого окна; если мешает движок прошлого запуска с другими
 /// аргументами (0x8007139F, #67), закрыть его и попробовать ещё раз — а не показывать
-/// сразу окно «Axiom не смог открыться», после которого человек запускает Axiom снова
+/// сразу окно «Lisa не смог открыться», после которого человек запускает Lisa снова
 /// и снова застаёт тот же движок.
 fn retry_busy<T>(root: &std::path::Path, mut make: impl FnMut() -> Result<T>) -> Result<T> {
     const TRIES: u32 = 3;
