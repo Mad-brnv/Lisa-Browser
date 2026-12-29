@@ -1,6 +1,6 @@
 [package]
 name = "lisa"
-version = "0.8.5"
+version = "0.9.0"
 edition = "2024"
 description = "Lisa — быстрый браузер на Rust"
 repository = "https://github.com/Mad-brnv/Lisa-Browser"

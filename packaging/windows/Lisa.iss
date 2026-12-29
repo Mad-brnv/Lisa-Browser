@@ -1,7 +1,7 @@
 ﻿#define RepoRoot AddBackslash(SourcePath) + "..\.."
 #define AppVersion GetEnv("LISA_VERSION")
 #if AppVersion == ""
-  #define AppVersion "0.8.5"
+  #define AppVersion "0.9.0"
 #endif
 
 [Setup]

@@ -73,6 +73,19 @@ jobs:
           # Запрос одобряют вручную (письмо от SignPath) — ждём до часа.
           wait-for-completion-timeout-in-seconds: 3600
           output-artifact-directory: signed
+      - name: Установка Inno Setup 7
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe'
+          $installer = Join-Path $env:RUNNER_TEMP 'innosetup-7.1.1-x64.exe'
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
+          $iscc = @(
+            'C:\Program Files (x86)\Inno Setup 7\ISCC.exe',
+            'C:\Program Files\Inno Setup 7\ISCC.exe'
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw 'ISCC.exe не найден' }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Упаковка
         shell: pwsh
         run: |
@@ -89,7 +102,13 @@ jobs:
             Copy-Item target/release/lisa.exe dist/Lisa-windows-x64.exe
           }
           Copy-Item dist/Lisa-windows-x64.exe zip/Lisa.exe
-          Compress-Archive -Path zip/Lisa.exe, README.md, LICENSE, PRIVACY.md -DestinationPath dist/Lisa-windows-x64.zip
+          Compress-Archive -Path zip/Lisa.exe, README.md, LICENSE, PRIVACY.md -DestinationPath dist/Lisa-Browser-Windows-x64.zip
+          $ver = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $env:LISA_VERSION = $ver
+          & $env:ISCC /Qp packaging\windows\Lisa.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup завершился с кодом $LASTEXITCODE" }
+          Copy-Item "dist/Lisa-Browser-Setup-$ver.exe" dist/Lisa-Browser-Setup-x64.exe
+          Remove-Item "dist/Lisa-Browser-Setup-$ver.exe"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
