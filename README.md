@@ -18,7 +18,7 @@
   <a href="PRIVACY.md">Конфиденциальность</a> ·
   <a href="LICENSE">MIT</a> ·
   <a href="UPSTREAM.md">Происхождение кода</a> ·
-  <a href="https://www.donationalerts.com/r/senzorix">Поддержать автора исходного проекта</a>
+  <a href="https://www.donationalerts.com/r/su40no4ek">Поддержать автора</a>
 </p>
 
 <p align="center">
