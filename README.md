@@ -270,11 +270,11 @@ assets/            логотип, иконка и скрипт, который 
 
 ## Поддержать автора
 
-Lisa бесплатный. Если браузер вам нравится, можно поддержать автора донатом на [DonationAlerts](https://www.donationalerts.com/r/senzorix). Та же кнопка есть в самом браузере: «Настройки → Система», рядом с версией.
+Lisa бесплатный. Если браузер вам нравится, можно поддержать автора донатом на [DonationAlerts](https://www.donationalerts.com/r/su40no4ek).
 
 ## Участие в разработке
 
-Ошибки, идеи и вся работа над браузером — в открытых [Issues](https://github.com/Mad-brnv/Lisa-Browser/issues). Как мы работаем: [CONTRIBUTING.md](CONTRIBUTING.md).
+Ошибки, идеи и вся работа над браузером — в открытых [Issues](https://github.com/Mad-brnv/Lisa-Browser/issues). 
 
 ## Лицензия
 
@@ -282,8 +282,4 @@ Lisa бесплатный. Если браузер вам нравится, мо
 
 Встроенные списки фильтров рекламы в [`assets/adblock`](assets/adblock) — под своими лицензиями: [EasyList](https://easylist.to/pages/licence.html) (GPLv3 или CC BY-SA 3.0) и [RuAdList](https://forums.lanik.us/viewforum.php?f=102) (CC BY 3.0). Движок фильтров — крейт [`adblock`](https://github.com/brave/adblock-rust) от Brave (MPL-2.0).
 
-## Связь со мной
-- [ ] TG - @senzor1x
-- [ ] TGс - @senzoriixas
-- [ ] gmail - zopak929@gmail.com
 
